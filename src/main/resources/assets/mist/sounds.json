@@ -1,0 +1,32 @@
+{
+  "ui.glass.open": {
+    "sounds": [
+      "mist:ui/glass_open"
+    ]
+  },
+  "ui.glass.click": {
+    "sounds": [
+      "mist:ui/glass_click"
+    ]
+  },
+  "ui.soft.open": {
+    "sounds": [
+      "mist:ui/soft_open"
+    ]
+  },
+  "ui.soft.click": {
+    "sounds": [
+      "mist:ui/soft_click"
+    ]
+  },
+  "ui.pulse.open": {
+    "sounds": [
+      "mist:ui/pulse_open"
+    ]
+  },
+  "ui.pulse.click": {
+    "sounds": [
+      "mist:ui/pulse_click"
+    ]
+  }
+}

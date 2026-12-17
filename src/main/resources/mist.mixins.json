@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "dev.mist.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "InventoryMixin",
+    "FogMixin",
+    "HandMixin",
+    "CameraMixin",
+    "CombatMixin",
+    "PostEffectMixin",
+    "MouseMixin",
+    "ChatMixin",
+    "FireMixin",
+    "ZoomMixin",
+    "DropStateMixin",
+    "DropMixin",
+    "ContainerMixin",
+    "FurnaceAccess",
+    "MobPulseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

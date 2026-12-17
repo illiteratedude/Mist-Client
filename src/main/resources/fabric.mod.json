@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "mist",
+  "version": "${version}",
+  "name": "Mist",
+  "description": "Cinematic visuals, terrain effects and a customizable HUD for Fabric.",
+  "environment": "client",
+  "entrypoints": {"client": ["dev.mist.Mist"]},
+  "mixins": ["mist.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25", "fabric-api": ">=0.166.2"}
+}
