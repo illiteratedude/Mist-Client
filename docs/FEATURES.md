@@ -1,4 +1,4 @@
-# Mist 1.11.1 · Fabric 26.3
+# Mist 1.12.0 · Fabric 26.3
 
 Install a single Mist JAR in the instance's mods directory alongside Fabric API 0.166.2+26.3 or later for 26.3. Use Fabric Loader 0.20.1 or later and Java 25. No server mod is required.
 
@@ -6,14 +6,14 @@ Install a single Mist JAR in the instance's mods directory alongside Fabric API 
 
 ## Controls
 
-Press **Right Shift** in a world to open Mist. Change the key in Minecraft's controls. New installations start with all gameplay modules off. The polar title is part of the interface. Switch it off under Style to restore the panorama and vanilla branding.
+Press **Right Shift** in a world to open Mist. Change it under Misc → Menu keybind or in Minecraft controls. New installations start with all gameplay modules off. The polar title is part of the interface. The landscape is 3840 × 2160 with independently animated snow and aurora layers. Switch it off under Misc to restore the panorama and vanilla branding.
 
-The menu remembers the selected tab. Style includes the full module list. World groups sky, terrain, weather and ambience. Combat includes weapon animations and projectiles. Player groups cosmetics, camera motion and inventory tools. HUD includes desktop music. Keys and Configs manage bindings and profiles.
+The menu remembers the selected tab. Style includes the full module list. World groups sky, terrain, weather and ambience. Combat includes weapon animations and projectiles. Player groups cosmetics, camera motion and inventory tools. HUD includes desktop music. Misc contains menu and HUD layout keybinds, interface sounds, title settings, city weather and Unload Mist. Configs manages local profiles.
 
 - Use global search, click switches to toggle features and right-click modules for their options and shortcuts. Star frequently used modules. Drag the header to move the window and the corner to resize it.
-- Edit HUD lets you move widgets. Right-click a widget to adjust its settings. Style includes accent presets, HEX input, fonts, shade, card appearance and interface sounds.
+- Edit HUD lets you move widgets. Right-click a widget to adjust its settings. To pick a color, drag the hue strip, then drag inside the square to set saturation and brightness. You can also enter a six-digit HEX value. Reset restores the default.
 - Save, switch and delete local profiles under Configs. Back up the instance's config directory before migrating a profile.
-- **Unload Mist** saves settings, clears effects and suspends the client until the menu key is pressed again. Fabric keeps the code loaded. To remove it completely, close Minecraft and remove the JAR.
+- **Misc → Unload Mist** saves settings, clears effects and suspends the client until the menu key is pressed again. Fabric keeps the code loaded. To remove it completely, close Minecraft and remove the JAR.
 
 ![Mist controls in the test world](images/menu.png)
 
@@ -29,10 +29,13 @@ Inventory tools consolidates matching stacks before sorting tools, weapons, equi
 
 ## World and camera
 
-- Rain and puddles replaces vanilla rain streaks with local streaks, ripples and puddles on exposed solid ground in rainy areas. Puddles fade after the rain, with a default lifetime of three minutes and a range of 20 to 600 seconds. Disabling the effect or leaving the world clears them. Snow, weather sounds and the world weather cycle remain unchanged.
+- Rain and puddles creates cosmetic showers only during clear weather in rain-capable Overworld areas. Natural precipitation clears the custom layer and uses Minecraft weather. Density and puddle lifetime are adjustable. Puddles form on exposed solid ground with different contours, positions and highlights.
+- Fog strength controls coverage and distance. Zero restores the original fog. Use the color picker to tint the fog.
+- Player → Movement trail offers Double, Sparks, Helix, Dashes, Stardust and Wave. Older Ribbon profiles fall back to Double.
+- Player → Hand FOV changes the size of held items independently of world FOV. Increase the default 70° for smaller tools. With Zoom enabled in private singleplayer, hold C by default to magnify the world. The view eases in, mouse sensitivity decreases with magnification and the hand projection widens. Release to return to your chosen settings.
 - XP trails follow moving nearby orbs and fade after pickup. There is no XP banner. Other effects include sky presets, ambient particles, fog, color grading, bloom, impact lighting, vignette, jump and landing pulses, item physics and projectile trails.
 - Combat options include hit particles, impact rings, slashes, critical effects, markers, sparks, shockwaves, hit counters, attacker pulses and finishing effects. Enable First-person animations in Combat to choose Classic, 360° Horizontal, Backhand, Thrust or Cleave. Swing travel scales hand movement. The Player tab includes sway, blur and hurt camera controls.
-- Personal cosmetics include China Hat, player outline, aura and movement ribbon. Low fire, zoom and launch previews have separate switches.
+- Personal cosmetics include China Hat, player outline, aura and movement trails. Low fire, zoom and launch previews have separate switches.
 - **Freecam** works on foot in private singleplayer. Use movement keys, mouse look, jump, sneak and sprint. The camera stays within 48 blocks, with interaction disabled. Toggle again to return. Publishing to LAN, death or disconnect ends the camera. Zoom and launch previews also require private play.
 
 ## Optional services
@@ -43,10 +46,12 @@ Inventory tools consolidates matching stacks before sorting tools, weapons, equi
 
 ## Build and verification
 
-Run `./gradlew build` on Linux or `gradlew.bat build` on Windows. The Gradle build targets Fabric API 0.169.4+26.3. The included title loop can be regenerated from the project root using `java -Djava.awt.headless=true tools/Polar.java`.
+Run `./gradlew build` on Linux or `gradlew.bat build` on Windows. The Gradle build targets Fabric API 0.169.4+26.3. The title artwork can be regenerated from the project root using `java -Djava.awt.headless=true tools/Polar.java`.
 
 Keep Windows and Linux paths portable and isolate platform integrations. For each release test startup, profile migration, title playback, resizing, full transparency, inventory sorting, suspension and resumption, world changes and media control on both platforms.
 
 The 1.11 Linux smoke test used Java 25, Fabric API 0.166.2+26.3 and an isolated test world. It exercised first launch, settings migration, title playback, HUD visibility, sorting, camera movement, rain, playtime and suspension. Windows metadata parsing was tested with sample data. Native Windows playback, live city lookup and multiplayer behavior remain unverified.
 
 The 1.11.1 Linux test reopened Combat after closing the menu, compared custom and vanilla rainfall, and captured all five swing styles with a diamond sword.
+
+The 1.12 Linux test checked the title, color picker, Misc tab, fog controls, clear weather and vanilla rain, all six trail styles, 2.5× zoom and 110° hand FOV. The test used an offscreen display. Physical mouse feel still needs hands-on testing.
