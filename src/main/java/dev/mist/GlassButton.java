@@ -84,15 +84,19 @@ final class GlassButton extends Button {
             Ui.Glyph.PILL.draw(g,right-24,getY()+3,12,emphasis?base:hover?0xff60646b:0xff44464d);
             Ui.Glyph.DOT.draw(g,right-22+(int)Math.round(12*knobPosition),getY()+5,8,emphasis?0xff16181b:Ui.TEXT);
         } else if (tint!=0) {
-            if ((tint&0xffffff)==(Mist.SETTINGS.accent()&0xffffff) || hover)
-                Ui.rounded(g,getX()-1,getY()-1,width+2,height+2,Ui.TEXT);
-            Ui.rounded(g,getX(),getY(),width,height,tint);
+            int size = Math.min(width,height);
+            int x = getX()+(width-size)/2, y = getY()+(height-size)/2;
+            if ((tint&0xffffff)==(Mist.SETTINGS.accent()&0xffffff) || hover) {
+                Ui.Glyph.DOT.draw(g,x-1,y-1,size+2,Ui.TEXT);
+                Ui.Glyph.DOT.draw(g,x,y,size,0xff12151b);
+            }
+            Ui.Glyph.DOT.draw(g,x+1,y+1,size-2,tint);
         } else {
             if (getMessage().getString().equals("×")) {
                 Ui.Glyph.CLOSE.draw(g,getX()+width/2-5,getY()+height/2-5,10,hover?Ui.TEXT:Ui.MUTED);
                 return;
             }
-            if (getMessage().getString().endsWith("HUD"))
+            if (getMessage().getString().endsWith("HUD") || getMessage().getString().equals("Unload Mist"))
                 Ui.glass(g,getX(),getY(),width,height,0xda15171c,.22,false);
             if (heat>.01) Ui.rounded(g,getX(),getY(),width,height,((int)(heat*22)<<24)|0xffffff);
             var font = Minecraft.getInstance().font;

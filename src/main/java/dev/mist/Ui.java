@@ -22,7 +22,7 @@ final class Ui {
     static final int MUTED = 0xffbcb9be;
 
     enum Glyph {
-        PLAY, PAUSE, PREV, NEXT, SORT, COLLECT, STOP, DOT, PILL, STAR, CLOSE, HEART, SHIELD, FOOD;
+        MARK, SURFACE, PLAY, PAUSE, PREV, NEXT, SORT, COLLECT, STOP, DOT, PILL, STAR, CLOSE, HEART, SHIELD, FOOD;
         final Identifier sprite=Mist.id("minimal/"+name().toLowerCase(java.util.Locale.ROOT));
         void draw(GuiGraphicsExtractor g,int x,int y,int size,int color) {
             g.blitSprite(RenderPipelines.GUI_TEXTURED,sprite,x,y,this==PILL?size*2:size,size,color);
@@ -66,15 +66,11 @@ final class Ui {
 
     static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0) return;
-        if (h < 5 || w < 5) {
+        if (h < 10 || w < 10) {
             g.fill(x, y, x + w, y + h, color);
             return;
         }
-        g.fill(x + 2, y, x + w - 2, y + 1, color);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        g.fill(x, y + 2, x + w, y + h - 2, color);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        g.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, Glyph.SURFACE.sprite, x, y, w, h, color);
     }
 
     static void card(GuiGraphicsExtractor g, Settings.Option option, int x, int y, int w, int h) {

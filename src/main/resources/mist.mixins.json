@@ -3,6 +3,7 @@
   "package": "dev.mist.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "PanoramaMixin", "TitleMixin",
     "InventoryMixin",
     "FogMixin",
     "HandMixin",

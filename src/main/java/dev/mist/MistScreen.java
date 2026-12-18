@@ -197,7 +197,7 @@ final class MistScreen extends GlassScreen {
         for (var filter : ModuleList.FILTERS) {
             int px = left + filter.offset;
             boolean selected = filter == modules.filter();
-            if (selected) Ui.rounded(g, px, y + 49, filter.width, 15, 0x1dffffff);
+            if (selected) Ui.rounded(g, px, y + 49, filter.width, 15, 0x30ffffff);
             small(g, filter.label, px + 4, y + 52, filter.width - 7, selected ? Ui.TEXT : Ui.MUTED);
         }
         for (int i = 0; i < modules.visibleCount(); i++) {
@@ -205,8 +205,8 @@ final class MistScreen extends GlassScreen {
             int px = left + i % columns * cell, py = base + i / columns * 18;
             boolean hot = mx >= px && mx < px + cell && my >= py && my < py + 18;
             boolean on = s.enabled(option);
-            if (detail == option || hot)
-                Ui.rounded(g, px, py, cell - 2, 17, detail == option ? 0x26ffffff : 0x12ffffff);
+            Ui.rounded(g, px, py, cell - 3, 16, detail == option ? 0x35ffffff
+                    : hot ? 0x24ffffff : on ? 0x17ffffff : 0x09ffffff);
             if (detail == option) g.fill(px, py + 4, px + 1, py + 13, accent);
             int id = option.ordinal();
             GlassButton.icon(g, ModuleList.category(option), px + 5, py + 5, on ? Ui.TEXT : 0xff91949e);
@@ -215,9 +215,9 @@ final class MistScreen extends GlassScreen {
             Ui.Glyph.STAR.draw(
                     g, px + cell - 34, py + 4, 8, s.favorites.contains(option) ? 0xffffd383 : 0x65ffffff);
             switches[id] += ((on ? 1 : 0) - switches[id]) * ease;
-            Ui.Glyph.PILL.draw(g, px + cell - 22, py + 4, 9, on ? accent : 0xff101217);
+            Ui.Glyph.PILL.draw(g, px + cell - 22, py + 4, 9, on ? accent : 0xff3d4149);
             Ui.Glyph.DOT.draw(
-                    g, px + cell - 21 + Math.round(9 * switches[id]), py + 5, 7, on ? Ui.TEXT : 0xff777b83);
+                    g, px + cell - 21 + Math.round(9 * switches[id]), py + 5, 7, on ? 0xff101216 : 0xffb3b7c1);
         }
         if (modules.visibleCount() == 0) small(g, "No matches", left + 3, base + 5, cell - 5, Ui.MUTED);
         int end = contentX - 13;
@@ -426,6 +426,7 @@ final class MistScreen extends GlassScreen {
             clearWidgets();
             init();
         });
+        toggle("Polar title screen", () -> s.polarTitle, () -> s.polarTitle = !s.polarTitle);
         toggle("Use accent for effects", () -> s.themeEffects, () -> s.themeEffects = !s.themeEffects);
         slider("Menu animation", () -> s.animation, v -> s.animation = v);
         slider("Glass transparency", () -> 1 - s.glassOpacity, v -> s.glassOpacity = 1 - v);
@@ -1098,23 +1099,23 @@ final class MistScreen extends GlassScreen {
         skin.behind(g, x + w, y, mx, my);
         g.nextStratum();
         Ui.glass(g, x - 2, y + 3, w + 4, h + 2, 0x50020409, 0, true);
-        Ui.glass(g, x, y, w, h, Ui.glassColor(0x17191e, .88, .53 + s.glassOpacity * .47), .48, true);
+        Ui.glass(g, x, y, w, h, Ui.glassColor(0x20232b, .9, .68 + s.glassOpacity * .32), .48, true);
         Brand.draw(g, x + 13, y + 10, Ui.TEXT);
         small(g, username, x + 61, y + 10, Math.min(132, w / 3), Ui.MUTED);
         int from = (int) selection, to = Math.min(from + 1, TABS.length - 1);
         double blend = selection - from;
         int selectedX = x + 2 + tabStart[from] + (int) Math.round((tabStart[to] - tabStart[from]) * blend);
         int selectedWidth = tabWidth[from] + (int) Math.round((tabWidth[to] - tabWidth[from]) * blend) - 4;
-        Ui.rounded(g, selectedX, y + 26, selectedWidth, 17, 0x1affffff);
-        g.fill(selectedX + 4, y + 42, selectedX + selectedWidth - 4, y + 43, s.accent());
+        Ui.rounded(g, selectedX, y + 26, selectedWidth, 17, 0x2bffffff);
+        Ui.rounded(g, selectedX + selectedWidth / 2 - 6, y + 42, 12, 1, s.accent());
         g.fill(x + 10, y + 44, x + w - 10, y + 45, 0x1cffffff);
         int searchWidth = Math.min(145, w / 3);
         int searchX = x + w - searchWidth - 53;
-        Ui.rounded(g, searchX, y + 6, searchWidth + 20, 16, 0x6605070a);
+        Ui.rounded(g, searchX, y + 6, searchWidth + 20, 16, 0x9005070a);
         GlassButton.icon(g, 11, searchX + 5, y + 10, Ui.MUTED);
         skin.grip(g);
         drawModules(g, mx, my, ease);
-        Ui.rounded(g, contentX - 3, y + 49, contentWidth + 6, h - 72, 0x4406090c);
+        Ui.rounded(g, contentX - 3, y + 49, contentWidth + 6, h - 72, 0x82090b10);
         String title = detail != null ? detail.label : query.isBlank() ? page.name() : "Results";
         GlassButton.icon(g, detail == null ? page.ordinal() : ModuleList.category(detail), contentX + 7,
                 y + 55, s.accent());
@@ -1154,7 +1155,7 @@ final class MistScreen extends GlassScreen {
             if (heat > .01)
                 Ui.rounded(g, contentX, top, contentWidth, row.height, ((int) (heat * 17) << 24) | 0xffffff);
             g.fill(contentX + 8, top + row.height + 1, contentX + contentWidth - 8, top + row.height + 2,
-                    0x12ffffff);
+                    0x0affffff);
             if (row.label) {
                 int right = contentX + placed.labelEnd;
                 if (actions.containsKey(row.name)) {

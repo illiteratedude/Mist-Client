@@ -60,6 +60,7 @@ public final class Mist implements ClientModInitializer {
                     client.options.save();
                 }
             }
+            PolarTitle.tick(client);
             Playtime.tick(client);
             CityWeather.tick(client.gui.screen() instanceof MistScreen);
             if (suspended) {

@@ -95,6 +95,7 @@ public final class Settings {
     public double animation = .7, markerSize = .5, trailGap = .75;
     public double rainDensity=.65,puddleSeconds=180;
     public double verticalBob=.45, strafeTilt=.5, flySpeed=6;
+    public boolean polarTitle = true;
     public boolean twelveHour, clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
     public enum Card { GLASS, SOLID, MINIMAL }
     public enum Typeface { SEMIBOLD, ADWAITA, MONO, CONDENSED, SERIF, EXTRA_BOLD, SMOOTH, MINECRAFT }
