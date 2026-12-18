@@ -48,3 +48,5 @@ Run `./gradlew build` on Linux or `gradlew.bat build` on Windows. The Gradle bui
 Keep Windows and Linux paths portable and isolate platform integrations. For each release test startup, profile migration, title playback, resizing, full transparency, inventory sorting, suspension and resumption, world changes and media control on both platforms.
 
 The 1.11 Linux smoke test used Java 25, Fabric API 0.166.2+26.3 and an isolated test world. It exercised first launch, settings migration, title playback, HUD visibility, sorting, camera movement, rain, playtime and suspension. Windows metadata parsing was tested with sample data. Native Windows playback, live city lookup and multiplayer behavior remain unverified.
+
+The 1.11.1 Linux test reopened Combat after closing the menu, compared custom and vanilla rainfall, and captured all five swing styles with a diamond sword.
