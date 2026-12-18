@@ -12,7 +12,7 @@ final class SettingsSearch {
     static {
         for (var option : Settings.Option.values()) {
             FEATURES.put(option.label, option);
-            String words = "settings shortcut bind hotkey";
+            String words = "settings keybind bind hotkey";
             switch (option) {
                 case MOUSE, INVENTORY_TOOLS, PHYSICS, ZOOM, LOW_FIRE, STEADY, BLUR, HAND, SWAY, GRADE,
                         BLOOM -> {

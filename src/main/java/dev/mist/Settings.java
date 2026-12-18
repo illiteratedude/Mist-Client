@@ -21,7 +21,7 @@ public final class Settings {
         BLOOM("Bloom"),
         LIGHT("Dynamic impact lighting"),
         VIGNETTE("Cinematic vignette"),
-        TRAIL("Movement ribbon"),
+        TRAIL("Movement trail"),
         MOTES("Sky motes"),
         SKY_DESIGN("Custom sky"),
         RAIN("Rain and puddles"),
@@ -91,6 +91,7 @@ public final class Settings {
     public double flightDuration = .55, flightWidth = .5, starCount = .62, skySpeed = .3;
     public double animation = .7, markerSize = .5, trailGap = .75;
     public double rainDensity=.65,puddleSeconds=180;
+    public double handFov = 70;
     public double flySpeed=6;
     String lastTab = "Style";
     public boolean polarTitle = true;
@@ -99,7 +100,7 @@ public final class Settings {
     public enum Typeface { SEMIBOLD, ADWAITA, MONO, CONDENSED, SERIF, EXTRA_BOLD, SMOOTH, MINECRAFT }
     public enum Sky { VANILLA, AURORA, ECLIPSE, HALO, NEBULA, METEORS, MOONRISE, STARFIELD, TWIN_SUNS, POLAR }
     public enum SkySchedule { ALWAYS, NIGHT, DAY }
-    public enum TrailShape { RIBBON, DOUBLE, SPARKS }
+    public enum TrailShape { DOUBLE, SPARKS, HELIX, DASHES, STARDUST, WAVE }
     // Legacy keys remain readable for existing profiles.
     enum Palette { THEME, SKY, IMPACT, TRAIL, HUD, HAT, AURA }
     public enum SoundPack { GLASS, SOFT, PULSE }
@@ -203,7 +204,7 @@ public final class Settings {
     public Aura aura = Aura.WHITE;
     public Sky sky = Sky.AURORA;
     public SkySchedule skySchedule = SkySchedule.ALWAYS;
-    public TrailShape trailShape = TrailShape.RIBBON;
+    public TrailShape trailShape = TrailShape.DOUBLE;
     private EnumMap<Palette, String> colors = new EnumMap<>(Palette.class);
     public double glassOpacity = 0.65;
     public double glassShine = 0.72;
@@ -243,10 +244,7 @@ public final class Settings {
 
     void opacity(Option option, double value) { opacity.put(option, unit(value)); }
 
-    void channel(Option option, int shift, int value) {
-        int base = rgb(option, accent());
-        tints.put(option, (base & ~(255 << shift)) | (value << shift));
-    }
+    void tint(Option option, int rgb) { tints.put(option, rgb & 0xffffff); }
 
     void resetStyle(Option option) {
         tints.remove(option);
@@ -384,7 +382,7 @@ public final class Settings {
                     if (loaded.aura == null) loaded.aura = Aura.WHITE;
                     if (loaded.sky == null) loaded.sky = Sky.AURORA;
                     if (loaded.skySchedule == null) loaded.skySchedule = SkySchedule.ALWAYS;
-                    if (loaded.trailShape == null) loaded.trailShape = TrailShape.RIBBON;
+                    if (loaded.trailShape == null) loaded.trailShape = TrailShape.DOUBLE;
                     if (loaded.colors == null) loaded.colors = new EnumMap<>(Palette.class);
                     loaded.colors.values().removeIf(
                             value -> value == null || !value.matches("#[0-9a-fA-F]{6}"));
@@ -408,6 +406,7 @@ public final class Settings {
                     loaded.tumble = unit(loaded.tumble);
                     loaded.fireDrop = unit(loaded.fireDrop);
                     loaded.zoomPower = range(loaded.zoomPower, 1.25, 4, 2.5);
+                    loaded.handFov = range(loaded.handFov, 55, 110, 70);
                     loaded.blurStrength = unit(loaded.blurStrength);
                     loaded.weatherScale = unit(loaded.weatherScale);
                     loaded.burstSize = unit(loaded.burstSize);

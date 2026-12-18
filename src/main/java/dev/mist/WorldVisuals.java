@@ -30,8 +30,8 @@ import static dev.mist.Settings.Option.*;
 
 public final class WorldVisuals {
     private static final ArrayDeque<Impact> IMPACTS = new ArrayDeque<>();
-    private static final ArrayDeque<TrailPoint> RIBBON = new ArrayDeque<>();
-    private static List<TrailPoint> ribbon = List.of();
+    private static final ArrayDeque<TrailPoint> TRAIL_HISTORY = new ArrayDeque<>();
+    private static List<TrailPoint> trailPoints = List.of();
     private static List<Surface> heldLight = List.of();
     private static ClientLevel level;
     private static int targetId = -1;
@@ -57,15 +57,15 @@ public final class WorldVisuals {
                 IMPACTS.clear();
                 impactDirty=true;
                 targetId = -1;
-                RIBBON.clear();
-                ribbon = List.of();
+                TRAIL_HISTORY.clear();
+                trailPoints = List.of();
                 heldLight = List.of();
             }
             if (level == null || client.player == null) return;
             long time = level.getGameTime();
             Feedback.tick(time);
-            trackRibbon(client);
-            ribbon=List.copyOf(RIBBON);
+            trackTrail(client);
+            trailPoints=List.copyOf(TRAIL_HISTORY);
             TerrainFx.tick(client, time);
             Experience.tick(client,time);
             Rain.tick(client,time);
@@ -85,7 +85,7 @@ public final class WorldVisuals {
             }
         });
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
-            if (context.level()!=level) { frame=EMPTY; ribbon=List.of(); return; }
+            if (context.level()!=level) { frame=EMPTY; trailPoints=List.of(); return; }
             if (impactDirty) {
                 impactSnapshot=List.copyOf(IMPACTS);
                 impactDirty=false;
@@ -106,7 +106,7 @@ public final class WorldVisuals {
             LaunchPreview.render(context);
             Feedback.render(context);
             Vec3 camera = cameraState.pos;
-            if (enabled(TRAIL)) renderRibbon(context, camera);
+            if (enabled(TRAIL)) renderTrail(context, camera);
             Frame snapshot = frame;
             PoseStack poses = context.poseStack();
             if (enabled(LIGHT) && !snapshot.held.isEmpty()) {
@@ -393,29 +393,29 @@ public final class WorldVisuals {
         return Mist.SETTINGS.impactLifetime * 20;
     }
 
-    private static void trackRibbon(Minecraft client) {
+    private static void trackTrail(Minecraft client) {
         if (!enabled(TRAIL) || client.player.isInvisible()
                 || client.player.isSpectator()) {
-            RIBBON.clear();
+            TRAIL_HISTORY.clear();
             return;
         }
         long time = level.getGameTime();
-        while (!RIBBON.isEmpty() && time - RIBBON.getFirst().time > Mist.SETTINGS.trailFade * 20) {
-            RIBBON.removeFirst();
+        while (!TRAIL_HISTORY.isEmpty() && time - TRAIL_HISTORY.getFirst().time > Mist.SETTINGS.trailFade * 20) {
+            TRAIL_HISTORY.removeFirst();
         }
         Vec3 next = client.player.position().add(0, 0.77, 0);
-        if (!RIBBON.isEmpty()) {
-            double distance = next.distanceToSqr(RIBBON.getLast().pos);
-            if (distance > 16) RIBBON.clear();
+        if (!TRAIL_HISTORY.isEmpty()) {
+            double distance = next.distanceToSqr(TRAIL_HISTORY.getLast().pos);
+            if (distance > 16) TRAIL_HISTORY.clear();
             else if (distance < 0.009) return;
         }
-        if (RIBBON.size() >= 245) RIBBON.removeFirst();
-        RIBBON.addLast(new TrailPoint(next, time));
+        if (TRAIL_HISTORY.size() >= 245) TRAIL_HISTORY.removeFirst();
+        TRAIL_HISTORY.addLast(new TrailPoint(next, time));
     }
 
-    private static void renderRibbon(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, Vec3 camera) {
+    private static void renderTrail(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, Vec3 camera) {
         boolean first = context.levelState().cameraRenderState.isFirstPerson;
-        var points = ribbon;
+        var points = trailPoints;
         if (points.size() < 2) return;
         var s = Mist.SETTINGS;
         int rgb = s.rgb(TRAIL, s.color(Settings.Palette.TRAIL, 0xd3d5da));
@@ -439,20 +439,37 @@ public final class WorldVisuals {
                 double tailFade = Math.clamp(1 - length / s.trailLength, 0, 1);
                 float fade = (float) (Math.sqrt(ageFade) * tailFade * s.trailOpacity * s.alpha(TRAIL));
                 if (fade <= 0.01f) break;
-                double wave = Math.sin(time * 0.28 + i * 0.71) * 0.12;
-                Vec3 from = front.pos.add(0, wave, 0);
-                Vec3 to = limit.add(0, Math.sin(time * 0.28 + (i - 1) * 0.71) * 0.12, 0);
+                double a = front.time*.68 - time*.18;
+                double b = (front.time + (back.time-front.time)*fraction)*.68 - time*.18;
+                Vec3 from = front.pos;
+                Vec3 to = limit;
                 float line = (float) (1.25 + 4.1 * s.trailWidth);
-                if (s.trailShape == Settings.TrailShape.SPARKS) {
-                    if (i % 2 == 0) segment(output, pose, from, from.add(0, 0.10 + wave, 0), color(fade, rgb), line);
-                } else {
-                    segment(output, pose, from, to, color(fade, rgb), line);
-                    if (s.trailShape == Settings.TrailShape.DOUBLE) {
-                        segment(output, pose, from.add(0, 0.13 - 2 * wave, 0), to.add(0, 0.13, 0),
-                                color(fade * 0.71f, rgb), line * 0.68f);
+                int tint = color(fade, rgb);
+                switch (s.trailShape) {
+                    case DOUBLE -> {
+                        for (int sign=-1;sign<=1;sign+=2)
+                            segment(output,pose,from.add(0,sign*.09,0),to.add(0,sign*.09,0),tint,line);
                     }
-                    if (!s.reducedFlash) {
-                        segment(output, pose, from, to, color(fade * 0.19f, rgb), line * 2);
+                    case HELIX -> {
+                        for (int sign=-1;sign<=1;sign+=2) {
+                            double r = .17*sign;
+                            segment(output,pose,from.add(r*Math.cos(a),r*Math.sin(a),0),
+                                    to.add(r*Math.cos(b),r*Math.sin(b),0),tint,line*.75f);
+                        }
+                    }
+                    case DASHES -> segment(output,pose,from,from.lerp(to,.54),tint,line);
+                    case WAVE -> {
+                        Vec3 start=from.add(0,.18*Math.sin(a),0), end=to.add(0,.18*Math.sin(b),0);
+                        segment(output,pose,start,end,tint,line);
+                        segment(output,pose,start,end,color(.18f*fade,rgb),line*2);
+                    }
+                    case SPARKS -> segment(output,pose,from,from.add(.04*Math.cos(a),.12+.07*Math.sin(a),0),tint,line);
+                    case STARDUST -> {
+                        Vec3 star=from.add(.18*Math.sin(a),.21*Math.cos(a*1.6),.16*Math.sin(a*.7));
+                        double r=.025+.035*fade;
+                        segment(output,pose,star.add(-r,0,0),star.add(r,0,0),tint,line*.5f);
+                        segment(output,pose,star.add(0,-r,0),star.add(0,r,0),tint,line*.5f);
+                        segment(output,pose,star.add(0,0,-r),star.add(0,0,r),tint,line*.5f);
                     }
                 }
                 length += distance;

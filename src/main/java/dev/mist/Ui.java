@@ -22,7 +22,7 @@ final class Ui {
     static final int MUTED = 0xffbcb9be;
 
     enum Glyph {
-        MARK, SURFACE, PLAY, PAUSE, PREV, NEXT, SORT, COLLECT, STOP, DOT, PILL, STAR, CLOSE, HEART, SHIELD, FOOD;
+        MARK, SURFACE, RING, PLAY, PAUSE, PREV, NEXT, SORT, COLLECT, STOP, DOT, PILL, STAR, CLOSE, HEART, SHIELD, FOOD;
         final Identifier sprite=Mist.id("minimal/"+name().toLowerCase(java.util.Locale.ROOT));
         void draw(GuiGraphicsExtractor g,int x,int y,int size,int color) {
             g.blitSprite(RenderPipelines.GUI_TEXTURED,sprite,x,y,this==PILL?size*2:size,size,color);

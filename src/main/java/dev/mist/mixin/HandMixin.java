@@ -14,6 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class HandMixin {
+    @Inject(method = "applyItemArmTransform", at = @At("HEAD"))
+    private void mist$anchorGrip(PoseStack pose, HumanoidArm arm, float equip, CallbackInfo ci) {
+        double fov = dev.mist.Zoom.handFov();
+        if (fov <= 70) return;
+        // Hold the grip near the lower edge when widening the hand projection.
+        double shift = Math.tan(Math.toRadians(fov * .5)) - Math.tan(Math.toRadians(35));
+        pose.translate((arm == HumanoidArm.RIGHT ? .22 : -.22) * shift, -.46 * shift, 0);
+    }
+
     @Unique
     private static float mist$ease(float t) {
         t = Math.clamp(t, 0f, 1f);

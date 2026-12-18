@@ -29,7 +29,7 @@ abstract class FogMixin {
         if (camera.entity() instanceof LivingEntity entity && (entity.hasEffect(MobEffects.BLINDNESS)
                 || entity.hasEffect(MobEffects.DARKNESS))) return;
         FogData fog = callback.getReturnValue();
-        float strength = (float) settings.fog * settings.alpha(Settings.Option.FOG);
+        float strength = (float) settings.fog;
         if (strength <= 0) return;
         int rgb = settings.rgb(Settings.Option.FOG, Math.round(settings.atmosphere.red * 255) << 16
                 | Math.round(settings.atmosphere.green * 255) << 8 | Math.round(settings.atmosphere.blue * 255));

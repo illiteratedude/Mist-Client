@@ -96,7 +96,7 @@ final class GlassButton extends Button {
                 Ui.Glyph.CLOSE.draw(g,getX()+width/2-5,getY()+height/2-5,10,hover?Ui.TEXT:Ui.MUTED);
                 return;
             }
-            if (getMessage().getString().endsWith("HUD") || getMessage().getString().equals("Unload Mist"))
+            if (getMessage().getString().endsWith("HUD"))
                 Ui.glass(g,getX(),getY(),width,height,0xda15171c,.22,false);
             if (heat>.01) Ui.rounded(g,getX(),getY(),width,height,((int)(heat*22)<<24)|0xffffff);
             var font = Minecraft.getInstance().font;

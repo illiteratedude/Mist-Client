@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 
 final class MistScreen extends GlassScreen {
     enum Page {
-        Style(0), World(1), Combat(2), Player(3), HUD(7), Keys(8), Configs(10);
+        Style(0), World(1), Combat(2), Player(3), HUD(7), Misc(8), Configs(10);
 
         final int icon;
         Page(int icon) { this.icon = icon; }
@@ -30,9 +30,6 @@ final class MistScreen extends GlassScreen {
             return Style;
         }
     }
-
-    private static final String[] PRESETS = {"#B9BDC4", "#E5484D", "#F28C36", "#EDC040", "#39BF78", "#20ADC1",
-            "#4A87F3", "#9E4DEB", "#E75598"};
 
     private String profileName = "", notice = "", deleting = "", overwrite = "";
     private List<String> profiles = List.of();
@@ -119,10 +116,6 @@ final class MistScreen extends GlassScreen {
                     new GlassButton(width - 76, height - 26, 70, 20, "Reset HUD", false, s::resetLayout));
             return;
         }
-        addRenderableWidget(new GlassButton(width-88,height-26,82,20,"Unload Mist",false,()->{
-            minecraft.gui.setScreen(null);
-            Mist.unload();
-        }));
         if (skin == null) skin = new CornerSkin(minecraft);
         contentX = x + Math.min(w - 229, Math.max(124, (int) (w * .48)));
         contentWidth = x + w - contentX - 12;
@@ -281,12 +274,12 @@ final class MistScreen extends GlassScreen {
         actions.clear();
         if (parent == null) modules.update(page, query, contentX - x, h);
         if (parent != null) {
-            bindButtonRow("Shortcut", shortcut);
+            bindButtonRow("Keybind", shortcut);
             if (detail != null) details(s, detail);
             if (widget != null) command("Position", "Reset", () -> s.resetWidget(widget));
         } else if (detail != null) {
             details(s, detail);
-            bindButtonRow("Shortcut", MistKeys.forFeature(detail));
+            bindButtonRow("Keybind", MistKeys.forFeature(detail));
         } else if (!query.isBlank()) {
             String[] words = query.toLowerCase(Locale.ROOT).strip().split("\\s+");
             var unique = new java.util.HashSet<String>();
@@ -334,6 +327,7 @@ final class MistScreen extends GlassScreen {
             case Configs -> configs();
             case Style -> appearance(s);
             case Player -> {
+                handFov(s);
                 motion(s);
                 slider("Motion blur strength", () -> s.blurStrength, v -> s.blurStrength = v);
                 slider("Item tumble speed", () -> s.tumble, v -> s.tumble = v);
@@ -363,12 +357,7 @@ final class MistScreen extends GlassScreen {
                 slider("Projectile width", () -> s.flightWidth, v -> s.flightWidth = v);
             }
             case HUD -> hud(s);
-            case Keys -> {
-                bind("Open Mist settings", Mist.menu);
-                bind("Hold to zoom", MistKeys.zoom);
-                for (var action : MistKeys.Action.values()) bind(action.label, MistKeys.forAction(action));
-                features(ModuleList.ALL);
-            }
+            case Misc -> misc(s);
         }
     }
 
@@ -383,36 +372,30 @@ final class MistScreen extends GlassScreen {
         toggle("Outdoors only", () -> s.outdoors, () -> s.outdoors = !s.outdoors);
     }
 
-    private void appearance(Settings s) {
-        rows.add(new Row("Accent presets", 42, true, (x, y, w) -> {
-            int advance = Math.min(24, w / PRESETS.length);
-            for (int i = 0; i < PRESETS.length; i++) {
-                String hex = PRESETS[i];
-                int tint = 0xff000000 | Integer.parseInt(hex.substring(1), 16);
-                add(new GlassButton(x + i * advance, y + 18, advance - 3, 19, hex, false, tint, () -> {
-                    s.setAccent(hex);
-                    rebuildRows();
-                }));
-            }
-        }));
-
-        rows.add(new Row("Custom HEX color", 26, true, (x, y, w) -> {
-            var hex =
-                    new EditBox(font, x + Math.max(0, w - 105), y + 8, 100, 15, Ui.text("Custom HEX color"));
+    private void picker(Settings.Option option) {
+        int reserved = option == FOG ? 96 : 34;
+        int size = Math.clamp(Math.min(contentWidth - 122, contentBottom - contentTop - reserved), 56, 106);
+        rows.add(new Row(option == null ? "Accent color" : "Color", size + 8, false, (x, y, w) -> {
+            int right = x + size + 32, space = w - size - 34;
+            var hex = new EditBox(font, right, y + 27, space, 14, Ui.text("HEX color"));
             hex.addFormatter((text, offset) -> Ui.text(text).getVisualOrderText());
-            hex.setMaxLength(7);
-            hex.setBordered(false);
-            hex.setHint(Ui.text("#RRGGBB"));
-            hex.setValue(s.accent);
-            hex.setResponder(value -> hex.setTextColor(s.setAccent(value) ? Ui.TEXT : 0xffff8989));
+            add(new ColorPicker(x + 4, y + 4, size, option, hex));
             add(hex);
+            add(new GlassButton(right, y + size - 14, space, 18, "Reset", false, () -> {
+                if (option == null) Mist.SETTINGS.setAccent("#B9BDC4");
+                else Mist.SETTINGS.resetStyle(option);
+                rebuildRows();
+            }));
         }));
+    }
+
+    private void appearance(Settings s) {
+        picker(null);
         choice("Typeface", () -> s.typeface, () -> {
             s.typeface = MistKeys.cycle(s.typeface);
             clearWidgets();
             init();
         });
-        toggle("Polar title screen", () -> s.polarTitle, () -> s.polarTitle = !s.polarTitle);
         toggle("Use accent for effects", () -> s.themeEffects, () -> s.themeEffects = !s.themeEffects);
         slider("Menu animation", () -> s.animation, v -> s.animation = v);
         slider("Glass transparency", () -> 1 - s.glassOpacity, v -> s.glassOpacity = 1 - v);
@@ -420,6 +403,15 @@ final class MistScreen extends GlassScreen {
 
         slider("Deep Shade", () -> s.deep, v -> s.deep = v);
         slider("Bright Shade", () -> s.bright, v -> s.bright = v);
+    }
+
+    private void misc(Settings s) {
+        bindButtonRow("Menu keybind", Mist.menu);
+        command("Unload Mist", "Unload", () -> {
+            minecraft.gui.setScreen(null);
+            Mist.unload();
+        });
+        toggle("Polar title screen", () -> s.polarTitle, () -> s.polarTitle = !s.polarTitle);
         choice("UI sound pack", () -> s.soundPack, () -> {
             s.soundPack = MistKeys.cycle(s.soundPack);
             if (parent == null) UiAudio.open(minecraft.getSoundManager());
@@ -427,6 +419,8 @@ final class MistScreen extends GlassScreen {
         slider("UI sound volume", () -> s.sounds, v -> s.sounds = v);
         command("Preview interface sound", "Play", () -> UiAudio.open(minecraft.getSoundManager()));
         features(WEATHER);
+        bindButtonRow("HUD layout", MistKeys.forAction(MistKeys.Action.LAYOUT));
+        bindButtonRow("Toggle sounds", MistKeys.forAction(MistKeys.Action.SOUND));
     }
 
     private void sky(Settings s) {
@@ -438,7 +432,7 @@ final class MistScreen extends GlassScreen {
         slider("Sky motion speed", () -> s.skySpeed, v -> s.skySpeed = v);
         toggle("Star twinkle", () -> s.twinkle, () -> s.twinkle = !s.twinkle);
         choice("Fog tone", () -> s.atmosphere, () -> s.atmosphere = MistKeys.cycle(s.atmosphere));
-        slider("Fog density", () -> s.fog, v -> s.fog = v);
+        slider("Fog strength", () -> s.fog, v -> s.fog = v);
         slider("Saturation", () -> s.saturation, v -> s.saturation = v);
         slider("Bloom strength", () -> s.bloom, v -> s.bloom = v);
         slider("Vignette strength", () -> s.vignette, v -> s.vignette = v);
@@ -605,6 +599,10 @@ final class MistScreen extends GlassScreen {
         toggle("Show track artist", () -> s.musicArtist, () -> s.musicArtist = !s.musicArtist);
     }
 
+    private void handFov(Settings s) {
+        range("Hand FOV", 55, 110, () -> s.handFov, v -> s.handFov = v, "°");
+    }
+
     private void swing(Settings s) {
         choice("Swing style", () -> s.swing, () -> s.swing = MistKeys.cycle(s.swing));
         slider("Swing travel", () -> s.swingTravel, v -> s.swingTravel = v);
@@ -650,6 +648,9 @@ final class MistScreen extends GlassScreen {
         if (option == ARMOR) toggle("Durability", () -> s.armorWear, () -> s.armorWear = !s.armorWear);
         if (option == NOW_PLAYING) {
             transport();
+            bindButtonRow("Previous track", MistKeys.forAction(MistKeys.Action.PREVIOUS));
+            bindButtonRow("Play or pause", MistKeys.forAction(MistKeys.Action.PLAY));
+            bindButtonRow("Next track", MistKeys.forAction(MistKeys.Action.NEXT));
             music(s);
         }
         if (option == XP) range("Orb trail time", .5, 3, () -> s.xpDuration, v -> s.xpDuration = v, " s");
@@ -678,30 +679,19 @@ final class MistScreen extends GlassScreen {
                 range("Zoom factor", 1.25, 4, () -> s.zoomPower, v -> s.zoomPower = v, "x");
             }
             case BLUR -> slider("Motion blur strength", () -> s.blurStrength, v -> s.blurStrength = v);
-            case HAND -> swing(s);
+            case HAND -> { swing(s); handFov(s); }
             case FREECAM -> range("Camera speed",1,16,()->s.flySpeed,v->s.flySpeed=v," m/s");
             case SWAY -> slider("Sway strength", () -> s.sway, v -> s.sway = v);
             case GRADE -> slider("Saturation", () -> s.saturation, v -> s.saturation = v);
             case BLOOM -> slider("Bloom strength", () -> s.bloom, v -> s.bloom = v);
             default -> {
-                rows.add(new Row("Color", 25, true,
-                        (x, y, w) -> add(new GlassButton(x + w - 75, y + 3, 75, 19, "Reset", false, () -> {
-                            s.resetStyle(option);
-                            rebuildRows();
-                        }))));
-                for (int shift : new int[] {16, 8, 0}) {
-                    range(shift == 16            ? "Red"
-                                    : shift == 8 ? "Green"
-                                                 : "Blue",
-                            0, 255,
-                            ()
-                                    -> s.rgb(option, s.accent()) >> shift & 255,
-                            v -> s.channel(option, shift, (int) Math.round(v)), "rgb");
-                }
-                slider("Transparency", () -> 1 - s.alpha(option), v -> s.opacity(option, 1 - v));
+                if (option == FOG) slider("Fog strength", () -> s.fog, v -> s.fog = v);
+                picker(option);
+                if (option != FOG) slider("Transparency", () -> 1 - s.alpha(option), v -> s.opacity(option, 1 - v));
                 if (option == TARGET)
                     range("Display time", .5, 8, () -> s.targetSeconds, v -> s.targetSeconds = v, " s");
                 if (option == TRAIL) {
+                    choice("Trail form", () -> s.trailShape, () -> s.trailShape = MistKeys.cycle(s.trailShape));
                     range("Length", 2, 72, () -> s.trailLength, v -> s.trailLength = v, " blocks");
                     range("Fade time", .2, 12, () -> s.trailFade, v -> s.trailFade = v, " s");
                     slider("Width", () -> s.trailWidth, v -> s.trailWidth = v);
@@ -801,7 +791,7 @@ final class MistScreen extends GlassScreen {
             if (event.key() == InputConstants.KEY_ESCAPE)
                 finishCapture(null);
             else if (event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE)
-                finishCapture(InputConstants.UNKNOWN);
+                finishCapture(capture == Mist.menu ? Mist.menu.getDefaultKey() : InputConstants.UNKNOWN);
             else
                 finishCapture(InputConstants.getKey(event));
             return true;
@@ -1018,6 +1008,15 @@ final class MistScreen extends GlassScreen {
         if (!layout && mx >= contentX && mx <= x + w && my >= contentTop && my < contentBottom
                 && maxScroll() != 0) {
             int offset = Math.clamp(scroll - (int) Math.round(vertical * 29), 0, maxScroll());
+            // Snap to a row when a large picker would otherwise be skipped by wheel steps.
+            int y = 0;
+            for (Row row : rows) {
+                if (row.height > 63 && (scroll < y && offset > y || scroll > y && offset < y)) {
+                    offset = y;
+                    break;
+                }
+                y += row.height + 4;
+            }
             if (offset != scroll) layoutRows(offset);
             return true;
         }
@@ -1161,11 +1160,6 @@ final class MistScreen extends GlassScreen {
                 g.enableScissor(contentX + 7, top, contentX + contentWidth - 7, top + 24);
                 Ui.text(g, font, title, contentX + 8, top + 8, Ui.TEXT);
                 g.disableScissor();
-            }
-            if (row.name.equals("Color") && detail != null) {
-                int rgb = s.rgb(detail, s.accent());
-                Ui.glass(g, contentX + 46, top + 5, 24, 15, 0xff000000 | rgb, .5, false);
-                Ui.text(g, font, String.format(Locale.ROOT, "#%06X", rgb), contentX + 76, top + 8, Ui.TEXT);
             }
             if (row.name.equals("Impact preview")) {
                 g.enableScissor(contentX, top, contentX + contentWidth, top + row.height);

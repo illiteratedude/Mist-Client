@@ -62,7 +62,6 @@ final class SettingSlider extends AbstractSliderButton {
     @Override
     protected void updateMessage() {
         number = switch (suffix) {
-            case "rgb" -> Long.toString(Math.round(value * 255));
             case "%" -> Math.round(value * 100) + "%";
             default -> String.format(Locale.ROOT, "%.1f%s", settingValue(), suffix);
         };

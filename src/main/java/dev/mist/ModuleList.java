@@ -46,7 +46,7 @@ final class ModuleList {
         matches.clear();
         int enabled = 0;
         for (var option : ALL) {
-            if (term.isEmpty() && tab != Page.Style && tab != Page.Keys && tab != Page.Configs
+            if (term.isEmpty() && tab != Page.Style && tab != Page.Misc && tab != Page.Configs
                     && group(option) != tab) continue;
             boolean on = settings.enabled(option);
             if (on) enabled++;
@@ -92,7 +92,7 @@ final class ModuleList {
             case LIGHT -> "Lighting";
             case GRADE -> "Color grade";
             case VIGNETTE -> "Vignette";
-            case TRAIL -> "Ribbon";
+            case TRAIL -> "Trail";
             case HAND -> "Swing";
             case OUTLINE -> "Outline";
             case AURA -> "Aura";
@@ -130,7 +130,7 @@ final class ModuleList {
 
     static Page group(Settings.Option option) {
         return switch (option) {
-            case WEATHER -> Page.Style;
+            case WEATHER -> Page.Misc;
             case RAIN, SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES, AMBIENT, JUMP, LAND, XP -> Page.World;
             case HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER,
                     HAND, PROJECTILES, PREVIEW -> Page.Combat;
