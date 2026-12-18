@@ -1,9 +1,6 @@
 package dev.mist;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -15,16 +12,13 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 public final class PolarTitle {
-    private static final Identifier VIDEO = Mist.id("polar");
-    private static final int WIDTH = 640, HEIGHT = 360;
+    private static final Identifier LANDSCAPE = Mist.id("polar");
+    private static final int WIDTH = 3840, HEIGHT = 2160;
     private static PolarTitle current;
     private static boolean failed;
-    private final ArrayList<ByteBuffer> frames = new ArrayList<>();
-    private final byte[] pixels = new byte[WIDTH * HEIGHT * 4];
+    private static final Identifier AURORA = Mist.id("textures/aurora.png");
     private DynamicTexture texture;
-    private CompletableFuture<Void> decoding;
-    private long nextFrame;
-    private int index;
+    private CompletableFuture<byte[]> decoding = CompletableFuture.supplyAsync(PolarTitle::decode);
 
     public static boolean enabled() {
         return !failed && !Mist.suspended && Mist.SETTINGS.polarTitle;
@@ -33,36 +27,15 @@ public final class PolarTitle {
     public static void tick(Minecraft client) {
         if (current != null && (!enabled() || !(client.gui.screen() instanceof TitleScreen))) {
             if (current.texture != null)
-                client.getTextureManager().release(VIDEO);
+                client.getTextureManager().release(LANDSCAPE);
             current = null;
         }
     }
 
-    // Only the bundled, concatenated JPEG frames produced by tools/Polar.java.
-    private void readFrames() throws IOException {
-        try (var stream = PolarTitle.class.getResourceAsStream("polar.mjpg")) {
-            if (stream == null)
-                throw new IOException("Missing polar.mjpg");
-            byte[] data = stream.readAllBytes();
-            var buffer = ByteBuffer.wrap(data);
-            int start = 0;
-            for (int i = 1; i < data.length; i++) {
-                if (data[i - 1] == -1 && data[i] == (byte) 0xd9) {
-                    frames.add(buffer.slice(start, i + 1 - start));
-                    start = i + 1;
-                }
-            }
-            if (frames.isEmpty() || start != data.length)
-                throw new IOException("Incomplete polar.mjpg");
-        }
-    }
-
-    private void decode() {
-        try {
-            if (frames.isEmpty())
-                readFrames();
-            var frame = frames.get(index);
-            var input = new ByteArrayInputStream(frame.array(), frame.arrayOffset(), frame.remaining());
+    private static byte[] decode() {
+        try (var input = PolarTitle.class.getResourceAsStream("polar.jpg")) {
+            if (input == null) throw new IOException("Missing polar landscape");
+            byte[] pixels = new byte[WIDTH * HEIGHT * 4];
             try (var cache = new MemoryCacheImageInputStream(input)) {
                 var decoder = ImageIO.getImageReadersByFormatName("jpeg").next();
                 try {
@@ -82,7 +55,7 @@ public final class PolarTitle {
                     decoder.dispose();
                 }
             }
-            index = (index + 1) % frames.size();
+            return pixels;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -106,18 +79,14 @@ public final class PolarTitle {
     private void render(GuiGraphicsExtractor g) {
         long now = System.nanoTime();
         if (decoding != null && decoding.isDone()) {
-            decoding.join();
+            byte[] pixels = decoding.join();
             decoding = null;
             if (texture == null) {
                 texture = new DynamicTexture("Mist polar", WIDTH, HEIGHT, false);
-                Minecraft.getInstance().getTextureManager().register(VIDEO, texture);
+                Minecraft.getInstance().getTextureManager().register(LANDSCAPE, texture);
             }
             texture.getPixels().getPixelBytes().put(pixels);
             texture.upload();
-        }
-        if (decoding == null && now >= nextFrame) {
-            nextFrame = Math.max(now + 31_250_000L, nextFrame + 62_500_000L);
-            decoding = CompletableFuture.runAsync(this::decode);
         }
         int w = g.guiWidth(), h = g.guiHeight();
         if (texture == null) {
@@ -125,8 +94,23 @@ public final class PolarTitle {
             return;
         }
         int wide = Math.max(w, (h * 16 + 8) / 9), tall = Math.max(h, (w * 9 + 15) / 16);
-        g.blit(RenderPipelines.GUI_TEXTURED, VIDEO, (w - wide) / 2, (h - tall) / 2, 0f, 0f, wide, tall, wide,
+        g.blit(RenderPipelines.GUI_TEXTURED, LANDSCAPE, (w - wide) / 2, (h - tall) / 2, 0f, 0f, wide, tall, wide,
             tall);
+        double t = (now % 48_000_000_000L) / 48_000_000_000.0 * Math.PI * 2;
+        int offset = (int) (wide * (.06 + .05 * Math.sin(t)));
+        int top = (h - tall) / 2;
+        g.blit(RenderPipelines.GUI_TEXTURED, AURORA, (w-wide)/2-offset, top, 0f, 0f,
+                wide*9/8, tall/3, wide*9/8, tall/3);
+        // Use subpixel positioning so even distant flakes move smoothly at large GUI scales.
+        for (int i=0; i<210; i++) {
+            float size = Math.max(.65f, (i%4+1)*h/1080f);
+            float x = (float) (((i*.618033989)%1)*w + Math.sin(t*3+i)*w*.024);
+            float y = (float) (((i*.41421356+t*(3+i%4)/(2*Math.PI))%1)*(h+5)-4);
+            g.pose().pushMatrix();
+            g.pose().translate(x,y).scale(size/4);
+            Ui.Glyph.DOT.draw(g,0,0,4,0x88e9f8ff);
+            g.pose().popMatrix();
+        }
     }
 
     public static void logo(GuiGraphicsExtractor g, int width, float alpha) {
