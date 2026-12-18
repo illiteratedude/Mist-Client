@@ -8,7 +8,7 @@ import static dev.mist.Settings.Option.FURNACE;
 
 public final class FurnaceTimer {
     public static void draw(GuiGraphicsExtractor g, AbstractFurnaceMenu menu,int left,int top) {
-        if (!Mist.SETTINGS.enabled(FURNACE)) return;
+        if (!Mist.SETTINGS.hudVisible(FURNACE)) return;
         var stack=menu.getSlot(0).getItem();
         if (stack.isEmpty()) return;
         var data=((FurnaceAccess)menu).mist$data();
@@ -26,8 +26,8 @@ public final class FurnaceTimer {
         }
         int width=Ui.width(font,label)+12;
         int x=left+117-width/2, y=top+54;
-        Ui.rounded(g,x,y,width,14,0xe624262c);
-        Ui.center(g,font,label,x+width/2,y+2,Mist.SETTINGS.paint(FURNACE,Ui.TEXT));
-        if (menu.isLit() && elapsed>0) Ui.progress(g,x+5,y+12,width-10,1,menu.getBurnProgress(),0xffffd6a1);
+        Ui.rounded(g,x,y,width,14,Mist.SETTINGS.hudColor(FURNACE,0xe624262c));
+        Ui.center(g,font,label,x+width/2,y+2,Mist.SETTINGS.hudTint(FURNACE,Ui.TEXT));
+        if (menu.isLit() && elapsed>0) Ui.progress(g,x+5,y+12,width-10,1,menu.getBurnProgress(),Mist.SETTINGS.hudColor(FURNACE,0xffffd6a1));
     }
 }

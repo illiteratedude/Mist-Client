@@ -25,7 +25,7 @@ abstract class HandMixin {
             case PITCH_360 -> {
                 float phase = progress * progress * (3 - 2 * progress);
                 poses.translate(-side * 0.14f * winding * travel, 0.13f * winding * travel, -0.26f * winding * travel);
-                poses.rotate(Axis.XP.rotationDegrees(-360 * phase));
+                poses.rotate(Axis.YP.rotationDegrees(-side * 360 * phase));
             }
             case BACKHAND -> {
                 poses.translate(side * 0.25f * arc * travel, 0.09f * winding, -0.18f * winding);

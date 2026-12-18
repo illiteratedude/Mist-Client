@@ -33,6 +33,7 @@ public final class Mist implements ClientModInitializer {
                 new KeyMapping("key.mist.settings", SDLScancode.SDL_SCANCODE_RSHIFT, category));
         MistKeys.install();
         Hud.install();
+        FoodStats.install();
         WorldVisuals.install();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!SETTINGS.migratedMenuKey) {
@@ -45,7 +46,6 @@ public final class Mist implements ClientModInitializer {
             }
             MistKeys.tick(client);
             NowPlaying.tick(client);
-            Experience.tick(client);
             while (menu.consumeClick()) {
                 if (client.gui.screen() == null) {
                     client.gui.setScreen(new MistScreen());

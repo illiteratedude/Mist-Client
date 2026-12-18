@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class InventoryMixin {
     @Inject(method = "extractLabels", at = @At("TAIL"))
     private void mist$brand(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
-        if (Mist.SETTINGS.enabled(Settings.Option.LOGO))
-            Brand.draw(graphics, 129, 58, Mist.SETTINGS.paint(Settings.Option.LOGO, 0xff40434b));
+        if (Mist.SETTINGS.hudVisible(Settings.Option.LOGO))
+            Brand.draw(graphics, 129, 58, Mist.SETTINGS.hudTint(Settings.Option.LOGO, 0xff40434b));
     }
 }

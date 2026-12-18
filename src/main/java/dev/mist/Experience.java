@@ -1,53 +1,66 @@
 package dev.mist;
 
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.phys.Vec3;
+
 import static dev.mist.Settings.Option.XP;
 
 final class Experience {
-    private static LocalPlayer owner;
-    private static int total, level, gain;
-    private static long start;
-    private static boolean levelUp;
+    private record Point(Vec3 pos,long tick) {}
+    private static final HashMap<Integer,ArrayDeque<Point>> paths=new HashMap<>();
+    private static List<List<Point>> trails=List.of();
 
-    static void tick(Minecraft mc) {
-        var p = mc.player;
-        if (p == null) { owner=null; gain=0; return; }
-        if (owner != p || !Mist.SETTINGS.enabled(XP)) {
-            owner=p;
-            gain=0;
-        } else if (p.totalExperience > total) {
-            long now=System.nanoTime();
-            boolean chain=now-start<450_000_000L;
-            gain=(chain?gain:0)+p.totalExperience-total;
-            levelUp=p.experienceLevel>level || chain && levelUp;
-            start=now;
-        }
-        total=p.totalExperience;
-        level=p.experienceLevel;
+    static void reset() {
+        paths.clear();
+        trails=List.of();
     }
 
-    static void draw(GuiGraphicsExtractor g,Minecraft mc) {
-        var s=Mist.SETTINGS;
-        if (gain<=0 || owner!=mc.player || !s.enabled(XP)) return;
-        double t=(System.nanoTime()-start)/(1e9*s.xpDuration);
-        if (t>=1) return;
-        float fade=(float)Math.min(1,(1-t)*3)*s.alpha(XP);
-        int color=WorldVisuals.color(fade,s.rgb(XP,0xc3efce));
-        int x=g.guiWidth()/2, y=g.guiHeight()-88-(int)(10*(1-Math.pow(1-t,3)));
-        String label="+"+gain+" XP"+(levelUp?"   ·   Lv "+level:"");
-        int w=Ui.width(mc.font,label)+18;
-        Ui.glass(g,x-w/2,y,w,16,Ui.glassColor(0x181d22,1,.85*fade),fade*.6,false);
-        Ui.center(g,mc.font,label,x,y+4,color);
-        if (s.reducedFlash) return;
-        for (int i=0;i<12;i++) {
-            double u=(t-i*.024)*1.5;
-            if (u<=0 || u>=1) continue;
-            int px=x+(int)((i%2==0?1:-1)*Math.sin(u*Math.PI)*(20+5*i));
-            int py=y+16+(int)((g.guiHeight()-33-y-16)*u*u);
-            int tint=WorldVisuals.color((float)(fade*Math.sin(Math.PI*u)),s.rgb(XP,0xc3efce));
-            g.fill(px-1,py-1,px+1,py+1,tint);
+    static void tick(Minecraft mc,long now) {
+        if (!Mist.SETTINGS.enabled(XP)) { reset(); return; }
+        double age=Mist.SETTINGS.xpDuration*20;
+        for(var path:paths.values())
+            while(!path.isEmpty() && now-path.getFirst().tick>=age) path.removeFirst();
+        paths.values().removeIf(ArrayDeque::isEmpty);
+        for(var orb:mc.level.getEntitiesOfClass(ExperienceOrb.class,mc.player.getBoundingBox().inflate(24))) {
+            if(orb.isInvisible() || orb.getDeltaMovement().lengthSqr()<.0001) continue;
+            if(paths.size()>=128 && !paths.containsKey(orb.getId())) continue;
+            var path=paths.computeIfAbsent(orb.getId(),id->new ArrayDeque<>());
+            var pos=orb.position().add(0,orb.getBbHeight()*.5,0);
+            if(!path.isEmpty()) {
+                var last=path.getLast();
+                if(last.tick==now || pos.distanceToSqr(last.pos)<.0001) continue;
+                if(pos.distanceToSqr(last.pos)>9 || now-last.tick>3) path.clear();
+            }
+            path.addLast(new Point(pos,now));
         }
+        trails=paths.isEmpty()?List.of():paths.values().stream().filter(p->p.size()>1).map(List::copyOf).toList();
+    }
+
+    static void render(LevelRenderContext ctx) {
+        var snapshot=trails;
+        var s=Mist.SETTINGS;
+        if(!s.enabled(XP)||snapshot.isEmpty()) return;
+        var camera=ctx.levelState().cameraRenderState.pos;
+        double now=ctx.levelState().gameTime+(double)ctx.levelState().worldPartialTicks;
+        var stack=ctx.poseStack();
+        stack.pushPose();
+        stack.translate(-camera.x,-camera.y,-camera.z);
+        ctx.submitNodeCollector().order(6).submitCustomGeometry(stack,RenderTypes.linesTranslucentNoDepthWrite(),(pose,out)->{
+            for(var path:snapshot) for(int i=1;i<path.size();i++) {
+                var a=path.get(i-1); var b=path.get(i);
+                float t=(float)Math.clamp(1-(now-b.tick)/(20*s.xpDuration),0,1);
+                float fade=t*t*s.alpha(XP);
+                if(fade<.01f) continue;
+                TerrainFx.stroke(out,pose,a.pos,b.pos,WorldVisuals.color(.25f*fade,s.rgb(XP,0x68ffb2)),5*t);
+                TerrainFx.stroke(out,pose,a.pos,b.pos,WorldVisuals.color(fade,s.rgb(XP,0xd7ff85)),2*t);
+            }
+        });
+        stack.popPose();
     }
 }

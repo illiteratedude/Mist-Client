@@ -27,7 +27,9 @@ final class Hud {
     private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static final java.util.EnumMap<Settings.Option,String> values=new java.util.EnumMap<>(Settings.Option.class);
     private static long clockSecond=-1;
-    private static boolean showSeconds;
+    private static boolean showSeconds, twelveHour;
+    private static final DateTimeFormatter AM_PM = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US);
+    private static final DateTimeFormatter AM_PM_SECONDS = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US);
     private static String clockText;
     private static final int HOTBAR_WIDTH = 184;
 
@@ -53,12 +55,9 @@ final class Hud {
 
     static void install() {
         HudElementRegistry.addFirst(Mist.id("layout"), (g, delta) -> live.clear());
-        replace(VanillaHudElements.HOTBAR, () -> enabled(HOTBAR), Hud::hotbar, true);
-        replace(VanillaHudElements.HEALTH_BAR, () -> enabled(HEALTH), (g, delta) -> bars(g), true);
-        replace(VanillaHudElements.ARMOR_BAR, () -> enabled(HEALTH), (g, delta) -> {}, true);
-        replace(VanillaHudElements.FOOD_BAR, () -> enabled(HEALTH), (g, delta) -> {}, true);
-        replace(VanillaHudElements.MOB_EFFECTS, () -> enabled(EFFECTS), (g, delta) -> effects(g), false);
-        replace(VanillaHudElements.HELD_ITEM_TOOLTIP, () -> enabled(ITEM), (g, delta) -> itemName(g), false);
+        replace(VanillaHudElements.HOTBAR, () -> Mist.SETTINGS.enabled(HOTBAR), (g,d) -> { if(enabled(HOTBAR)) hotbar(g,d); }, true);
+        replace(VanillaHudElements.MOB_EFFECTS, () -> Mist.SETTINGS.enabled(EFFECTS), (g, delta) -> { if(enabled(EFFECTS)) effects(g); }, false);
+        replace(VanillaHudElements.HELD_ITEM_TOOLTIP, () -> Mist.SETTINGS.enabled(ITEM), (g, delta) -> { if(enabled(ITEM)) itemName(g); }, false);
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, Mist.id("vignette"), (g, delta) -> vignette(g));
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Mist.id("hit_marker"), Hud::marker);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Mist.id("feedback"),
@@ -67,7 +66,7 @@ final class Hud {
     }
 
     private static boolean enabled(Settings.Option option) {
-        return Mist.SETTINGS.enabled(option);
+        return Mist.SETTINGS.hudVisible(option);
     }
 
     private static void replace(Identifier id, BooleanSupplier use, HudElement custom, boolean survivalOnly) {
@@ -95,7 +94,7 @@ final class Hud {
         if (enabled(KEYS)) keys(g, client);
         if (enabled(CPS)) {
             var b = place(g, Settings.Widget.CLICKS, CPS);
-            Ui.center(g,font,Clicks.count(true)+" | "+Clicks.count(false)+" CPS",b.x+36,b.y+4,Ui.TEXT);
+            Ui.center(g,font,Clicks.count(true)+" | "+Clicks.count(false)+" CPS",b.x+36,b.y+4,Mist.SETTINGS.hudColor(CPS,Ui.TEXT));
         }
         if (enabled(ARMOR)) {
             for (var slot : SLOTS) if (!client.player.getItemBySlot(slot).isEmpty()) {
@@ -103,7 +102,7 @@ final class Hud {
                 break;
             }
         }
-        Experience.draw(g,client);
+        if (enabled(FOOD_STATS)) FoodStats.draw(g,client);
         if (enabled(COORDS)) {
             var pos = client.player.blockPosition();
             String coords = "X " + pos.getX() + "   Y " + pos.getY() + "   Z " + pos.getZ();
@@ -113,7 +112,7 @@ final class Hud {
             int y = location.top(g.guiHeight(), 15);
             track(Settings.Widget.COORDINATES, x, y, w, 15);
             Ui.card(g, COORDS, x, y, w, 15);
-            Ui.center(g, font, coords, x + w / 2, y + 3, Ui.TEXT);
+            Ui.center(g, font, coords, x + w / 2, y + 3, Mist.SETTINGS.hudColor(COORDS,Ui.TEXT));
         }
         values.clear();
         boolean profile = enabled(PROFILE);
@@ -125,14 +124,17 @@ final class Hud {
         }
         if (enabled(CLOCK)) {
             long second=System.currentTimeMillis()/1000;
-            if (clockSecond!=second || showSeconds!=settings.clockSeconds) {
+            if (clockSecond!=second || showSeconds!=settings.clockSeconds || twelveHour!=settings.twelveHour) {
                 clockSecond=second;
                 showSeconds=settings.clockSeconds;
-                clockText=LocalTime.now().withNano(0).format(showSeconds?DateTimeFormatter.ISO_LOCAL_TIME:CLOCK_FORMAT);
+                twelveHour=settings.twelveHour;
+                var format=twelveHour ? (showSeconds?AM_PM_SECONDS:AM_PM)
+                        : (showSeconds?DateTimeFormatter.ISO_LOCAL_TIME:CLOCK_FORMAT);
+                clockText=LocalTime.now().withNano(0).format(format);
             }
             values.put(CLOCK,clockText);
         }
-        if (!values.isEmpty()) {
+        if (!values.isEmpty() && settings.alpha(PROFILE)>0) {
             int w=(values.size()-1)*13+14+(profile?12:0);
             for (var label:values.values()) w+=Ui.width(font,label);
             Settings.Anchor location = settings.anchor(Settings.Widget.INFO, g.guiHeight(), 16);
@@ -148,12 +150,14 @@ final class Hud {
             boolean first = true;
             for (var entry : values.entrySet()) {
                 if (!first) {
-                    g.fill(x + 6, y + 4, x + 7, y + 12, 0x70b5b4b8);
+                    g.fill(x + 6, y + 4, x + 7, y + 12, settings.hudColor(PROFILE,0x70b5b4b8));
                     x += 13;
                 }
                 first = false;
                 String value = entry.getValue();
-                Ui.text(g, font, value, x, y + 4, settings.paint(entry.getKey(), Ui.TEXT));
+                int field=settings.hudTint(entry.getKey(),Ui.TEXT);
+                if (entry.getKey()!=PROFILE) field=(Math.round((field>>>24)*settings.alpha(PROFILE))<<24)|(field&0xffffff);
+                Ui.text(g, font, value, x, y + 4, field);
                 x += Ui.width(font, value);
             }
         }
@@ -183,15 +187,15 @@ final class Hud {
         long ms = System.nanoTime()/1_000_000;
         for (int i=0;i<5;i++) {
             int height = song.playing() ? 4+(int)(11*(.5+.5*Math.sin(ms*.006+i*2.7))) : 3;
-            Ui.rounded(g,x+6+i*3,y+15-height/2,2,height,Ui.TEXT);
+            Ui.rounded(g,x+6+i*3,y+15-height/2,2,height,Mist.SETTINGS.hudColor(NOW_PLAYING,Ui.TEXT));
         }
         g.enableScissor(x+25,y+1,x+b.w-5,y+27);
         int excess = Math.max(0,Ui.width(mc.font,song.title())-b.w+31);
         int shift = song.playing() ? (int)(excess*(.5-.5*Math.cos(ms*.00065))) : 0;
-        Ui.text(g,mc.font,song.title(),x+25-shift,y+5,Ui.TEXT);
+        Ui.text(g,mc.font,song.title(),x+25-shift,y+5,Mist.SETTINGS.hudColor(NOW_PLAYING,Ui.TEXT));
         String subtitle = !song.playing() ? "Paused" : Mist.SETTINGS.musicArtist && !song.artist().isBlank()
                 ? song.artist() : "Now playing";
-        Ui.text(g,mc.font,subtitle,x+25,y+16,Ui.MUTED);
+        Ui.text(g,mc.font,subtitle,x+25,y+16,Mist.SETTINGS.hudColor(NOW_PLAYING,Ui.MUTED));
         g.disableScissor();
         MusicWidget.draw(g,b,song);
     }
@@ -207,11 +211,11 @@ final class Hud {
     }
 
     private static void key(GuiGraphicsExtractor g,Minecraft mc,net.minecraft.client.KeyMapping key,int x,int y,int w) {
-        int color = key.isDown() ? Mist.SETTINGS.paint(KEYS,Mist.SETTINGS.accent()) : 0x384f535d;
+        int color = key.isDown() ? Mist.SETTINGS.hudTint(KEYS,Mist.SETTINGS.accent()) : Mist.SETTINGS.hudColor(KEYS,0x384f535d);
         Ui.glass(g,x,y,w,16,color,key.isDown()?1:.35,false);
         String label = key.getTranslatedKeyMessage().getString();
         while (label.length()>1 && Ui.width(mc.font,label)>w-2) label=label.substring(0,label.length()-1);
-        Ui.center(g,mc.font,label,x+w/2,y+4,key.isDown()?0xff14161a:Ui.TEXT);
+        Ui.center(g,mc.font,label,x+w/2,y+4,key.isDown()?Mist.SETTINGS.hudColor(KEYS,0xff14161a):Mist.SETTINGS.hudColor(KEYS,Ui.TEXT));
     }
 
     private static final net.minecraft.world.entity.EquipmentSlot[] SLOTS = {
@@ -225,13 +229,13 @@ final class Hud {
             var stack = mc.player.getItemBySlot(SLOTS[i]);
             int x = b.x+4+i*21;
             if (stack.isEmpty()) {
-                Ui.glass(g,x,b.y+4,17,17,0x35474851,.28,false);
+                Ui.glass(g,x,b.y+4,17,17,Mist.SETTINGS.hudColor(ARMOR,0x35474851),.28,false);
                 continue;
             }
             g.item(mc.player,stack,x,b.y+2,i+30);
             if (Mist.SETTINGS.armorWear && stack.isDamageableItem()) {
                 int pct = Math.round(100f*(stack.getMaxDamage()-stack.getDamageValue())/stack.getMaxDamage());
-                Ui.center(g,mc.font,Integer.toString(pct),x+8,b.y+20,pct<15?0xffff8671:Ui.TEXT);
+                Ui.center(g,mc.font,Integer.toString(pct),x+8,b.y+20,pct<15?Mist.SETTINGS.hudColor(ARMOR,0xffff8671):Mist.SETTINGS.hudColor(ARMOR,Ui.TEXT));
             }
         }
     }
@@ -271,7 +275,7 @@ final class Hud {
         int w=widget.width,h=widget.height,x=anchor.left(g.guiWidth(),w),y=Math.min(g.guiHeight()-h,anchor.top(g.guiHeight(),h)+lift);
         track(widget,x,y,w,h);
         Ui.card(g,TARGET,x,y,w,h);
-        int accent=Mist.SETTINGS.paint(TARGET,Mist.SETTINGS.accent());
+        int accent=Mist.SETTINGS.hudTint(TARGET,Mist.SETTINGS.accent());
         Ui.rounded(g,x+4,y+4,38,38,((int)(30+55*pulse)<<24)|(accent&0xffffff));
         if (target instanceof AbstractClientPlayer avatar)
             PlayerFaceExtractor.extractRenderState(g,avatar.getSkin(),x+10,y+10,26);
@@ -283,22 +287,22 @@ final class Hud {
         int badge=hits==0?0:Ui.width(client.font,count)+10;
         if (hits>0) {
             Ui.rounded(g,x+w-badge-6,y+5,badge,13,((int)(36+60*pulse)<<24)|(accent&0xffffff));
-            Ui.text(g,client.font,count,x+w-badge-1,y+7,Ui.TEXT);
+            Ui.text(g,client.font,count,x+w-badge-1,y+7,Mist.SETTINGS.hudColor(TARGET,Ui.TEXT));
         }
         g.enableScissor(x+48,y+4,x+w-badge-9,y+19);
-        Ui.text(g,client.font,target.getName().getString(),x+48,y+7,Ui.TEXT);
+        Ui.text(g,client.font,target.getName().getString(),x+48,y+7,Mist.SETTINGS.hudColor(TARGET,Ui.TEXT));
         g.disableScissor();
         if (known) {
             String detail=(Math.round(hp*10)/10.0)+" / "+Math.round(maximum)+" HP";
             int length=w-56;
-            Ui.text(g,client.font,detail,x+48,y+20,Ui.MUTED);
+            Ui.text(g,client.font,detail,x+48,y+20,Mist.SETTINGS.hudColor(TARGET,Ui.MUTED));
             String percent=Math.round(ratio*100)+"%";
             if (Ui.width(client.font,detail)+Ui.width(client.font,percent)<length-3)
-                Ui.text(g,client.font,percent,x+w-8-Ui.width(client.font,percent),y+20,Ui.TEXT);
-            Ui.progress(g,x+48,y+33,length,5,trailing,0x90ffffff);
-            Ui.rounded(g,x+48,y+33,(int)Math.round(length*ratio),5,Mist.SETTINGS.paint(TARGET,healthColor(ratio)));
-            for(int i=1;i<4;i++) g.fill(x+48+length*i/4,y+33,x+49+length*i/4,y+38,0x55000000);
-        } else Ui.text(g,client.font,"Player",x+48,y+25,Ui.MUTED);
+                Ui.text(g,client.font,percent,x+w-8-Ui.width(client.font,percent),y+20,Mist.SETTINGS.hudColor(TARGET,Ui.TEXT));
+            Ui.progress(g,x+48,y+33,length,5,trailing,Mist.SETTINGS.hudColor(TARGET,0x90ffffff));
+            Ui.rounded(g,x+48,y+33,(int)Math.round(length*ratio),5,Mist.SETTINGS.hudTint(TARGET,healthColor(ratio)));
+            for(int i=1;i<4;i++) g.fill(x+48+length*i/4,y+33,x+49+length*i/4,y+38,Mist.SETTINGS.hudColor(TARGET,0x55000000));
+        } else Ui.text(g,client.font,"Player",x+48,y+25,Mist.SETTINGS.hudColor(TARGET,Ui.MUTED));
     }
 
     private static void hotbar(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
@@ -313,8 +317,8 @@ final class Hud {
         for (int i = 0; i < 9; i++) {
             int slotX = x + 2 + i * 20;
             if (inventory.getSelectedSlot() == i) {
-                Ui.rounded(g, slotX, y + 1, 20, 20, Mist.SETTINGS.paint(HOTBAR, 0x55ffffff));
-                g.fill(slotX + 5, y + 20, slotX + 15, y + 21, Mist.SETTINGS.paint(HOTBAR, Mist.SETTINGS.accent()));
+                Ui.rounded(g, slotX, y + 1, 20, 20, Mist.SETTINGS.hudTint(HOTBAR, 0x55ffffff));
+                g.fill(slotX + 5, y + 20, slotX + 15, y + 21, Mist.SETTINGS.hudTint(HOTBAR, Mist.SETTINGS.accent()));
             }
             item(g, inventory.getItem(i), slotX + 2, y + 3, i + 1);
         }
@@ -326,7 +330,7 @@ final class Hud {
         var attackIndicator = client.options.attackIndicator().get();
         if (attackIndicator == net.minecraft.client.AttackIndicatorStatus.HOTBAR) {
             float strength = player.getAttackStrengthScale(0);
-            if (strength < 1) Ui.progress(g, x + HOTBAR_WIDTH + 5, y + 17, 16, 3, strength, Ui.TEXT);
+            if (strength < 1) Ui.progress(g, x + HOTBAR_WIDTH + 5, y + 17, 16, 3, strength, Mist.SETTINGS.hudColor(HOTBAR,Ui.TEXT));
         }
     }
 
@@ -345,66 +349,8 @@ final class Hud {
             Settings.Anchor location = Mist.SETTINGS.anchor(Settings.Widget.HELD_ITEM, g.guiHeight(), 10);
             int w = Ui.width(client.font, name);
             track(Settings.Widget.HELD_ITEM, location.left(g.guiWidth(), w), location.top(g.guiHeight(), 10), w, 10);
-            Ui.text(g, client.font, name, location.left(g.guiWidth(), w), location.top(g.guiHeight(), 10), Mist.SETTINGS.paint(ITEM, Ui.TEXT));
+            Ui.text(g, client.font, name, location.left(g.guiWidth(), w), location.top(g.guiHeight(), 10), Mist.SETTINGS.hudTint(ITEM, Ui.TEXT));
         }
-    }
-
-    private static final float[] displayed=new float[3];
-    private static long gaugeFrame;
-    private static void bars(GuiGraphicsExtractor g) {
-        var client=Minecraft.getInstance();
-        var p=client.player;
-        var widget=Settings.Widget.STATUS;
-        var location=Mist.SETTINGS.anchor(widget,g.guiHeight(),widget.height);
-        int x=location.left(g.guiWidth(),widget.width),y=location.top(g.guiHeight(),widget.height);
-        // Keep the vanilla XP level readable on smaller GUI scales.
-        if (x<g.guiWidth()/2+14 && x+widget.width>g.guiWidth()/2-14
-                && y<g.guiHeight()-24 && y+widget.height>g.guiHeight()-37)
-            y=g.guiHeight()-37-widget.height;
-        track(widget,x,y,widget.width,widget.height);
-        Ui.card(g,HEALTH,x,y,widget.width,widget.height);
-        float hp=p.getHealth(),max=Math.max(1,p.getMaxHealth()),extra=p.getAbsorptionAmount();
-        boolean mounted=p.getVehicle() instanceof LivingEntity;
-        int cell=mounted?92:61;
-        int armor=p.getArmorValue();
-        long now=System.nanoTime();
-        double speed=Mist.SETTINGS.animation;
-        float ease=speed<=0?1:(float)(1-Math.exp(-(now-gaugeFrame)/(170000000.0*speed)));
-        gaugeFrame=now;
-        gauge(g,client,x,y,cell,0,Ui.Glyph.HEART,(int)Math.ceil(hp+extra),hp/(max+extra),extra/(max+extra),
-                hp/max<.3?0xffff696b:0xffff959f,ease);
-        gauge(g,client,x+cell,y,cell,1,Ui.Glyph.SHIELD,armor,armor/20f,0,0xffa8ccff,ease);
-        if (!mounted) {
-            int food=p.getFoodData().getFoodLevel();
-            gauge(g,client,x+2*cell,y,cell,2,Ui.Glyph.FOOD,food,food/20f,0,0xffffcb85,ease);
-        }
-    }
-
-    private static void gauge(GuiGraphicsExtractor g,Minecraft mc,int x,int y,int w,int slot,Ui.Glyph glyph,
-                              int value,float ratio,float absorption,int shade,float ease) {
-        var s=Mist.SETTINGS;
-        int tint=s.paint(HEALTH,shade);
-        if (slot>0) g.fill(x,y+4,x+1,y+13,0x32ffffff);
-        glyph.draw(g,x+5,y+3,11,tint);
-        String number=Integer.toString(value);
-        int right=x+w-5-Ui.width(mc.font,number);
-        Ui.text(g,mc.font,number,right,y+4,Ui.TEXT);
-        int start=x+19, length=Math.max(0,right-start-4);
-        ratio=Math.clamp(ratio,0,1);
-        displayed[slot]+=(ratio-displayed[slot])*ease;
-        meter(g,start,y+6,length,0x425f6672);
-        if (displayed[slot]>ratio) meter(g,start,y+6,Math.round(length*displayed[slot]),0x94ffffff);
-        int primary=Math.round(length*ratio);
-        meter(g,start,y+6,primary,tint);
-        if (absorption>0) meter(g,start+primary,y+6,Math.min(length-primary,Math.round(length*absorption)),0xffffd66b);
-    }
-
-    private static void meter(GuiGraphicsExtractor g,int x,int y,int length,int color) {
-        if (length<1) return;
-        if (length<5) { g.fill(x,y+1,x+length,y+4,color); return; }
-        Ui.Glyph.DOT.draw(g,x,y,5,color);
-        Ui.Glyph.DOT.draw(g,x+length-5,y,5,color);
-        if (length>5) g.fill(x+2,y,x+length-2,y+5,color);
     }
 
     private static int healthColor(double value) {
@@ -424,12 +370,12 @@ final class Hud {
         int y = location.top(g.guiHeight(), 15 + active.size() * 12);
         track(Settings.Widget.EFFECTS, x, y, width, 15 + active.size() * 12);
         Ui.card(g, EFFECTS, x, y, width, 15 + active.size() * 12);
-        Ui.text(g, client.font, "EFFECTS", x + 5, y + 3, Ui.TEXT);
+        Ui.text(g, client.font, "EFFECTS", x + 5, y + 3, Mist.SETTINGS.hudColor(EFFECTS,Ui.TEXT));
         for (var effect : active) {
             y += 12;
             var type = effect.getEffect().value();
             var icon = effect.getEffect().unwrapKey().map(key -> key.identifier().withPrefix("mob_effect/"));
-            if (icon.isPresent()) g.blitSprite(RenderPipelines.GUI_TEXTURED, icon.get(), x + 5, y + 1, 9, 9);
+            if (icon.isPresent()) g.blitSprite(RenderPipelines.GUI_TEXTURED, icon.get(), x + 5, y + 1, 9, 9,Mist.SETTINGS.hudColor(EFFECTS,0xffffffff));
             int seconds = (effect.getDuration() + 19) / 20;
             String time = effect.isInfiniteDuration() ? "∞"
                     : seconds / 60 + ":" + (seconds%60<10?"0":"")+seconds%60;
@@ -437,9 +383,9 @@ final class Hud {
             g.enableScissor(x + 18, y, timeX - 3, y + 12);
             String name = type.getDisplayName().getString();
             if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
-            Ui.text(g, client.font, name, x + 18, y + 1, Ui.TEXT);
+            Ui.text(g, client.font, name, x + 18, y + 1, Mist.SETTINGS.hudColor(EFFECTS,Ui.TEXT));
             g.disableScissor();
-            Ui.text(g, client.font, time, timeX, y + 1, Ui.MUTED);
+            Ui.text(g, client.font, time, timeX, y + 1, Mist.SETTINGS.hudColor(EFFECTS,Ui.MUTED));
         }
     }
 
@@ -455,7 +401,7 @@ final class Hud {
         if (!enabled(MARKER)) return;
         WorldVisuals.Marker marker = WorldVisuals.marker(delta);
         if (marker == null) return;
-        int color = Mist.SETTINGS.paint(MARKER, WorldVisuals.color(marker.opacity(), marker.color()));
+        int color = Mist.SETTINGS.hudTint(MARKER, WorldVisuals.color(marker.opacity(), marker.color()));
         int cx = g.guiWidth() / 2;
         int cy = g.guiHeight() / 2;
         int offset = 2 + (int)(6 * Mist.SETTINGS.markerSize) + Math.round(2 * (1 - marker.opacity()));

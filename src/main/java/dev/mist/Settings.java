@@ -37,7 +37,7 @@ public final class Settings {
         SERVER("Server"),
         CLOCK("Clock"),
         TARGET("Target card"),
-        HEALTH("Survival bars"),
+        FOOD_STATS("Food stats"),
         EFFECTS("Potion timers"),
         ITEM("Held item name"),
         HOTBAR("Redesigned hotbar"),
@@ -60,7 +60,7 @@ public final class Settings {
         HALO("Hit shockwave"),
         STREAK("Hit counter"),
         FINISH("Kill effect"),
-        XP("XP gain"),
+        XP("XP orb trails"),
         ATTACKER("Attacker pulse"),
         MOUSE("Mouse tweaks"),
         INVENTORY_TOOLS("Inventory tools"),
@@ -87,7 +87,7 @@ public final class Settings {
     public double pulseRadius = 1.8, pulseDuration = .85, pulseWidth = .4;
     public double flightDuration = .55, flightWidth = .5, starCount = .62, skySpeed = .3;
     public double animation = .7, markerSize = .5, trailGap = .75;
-    public boolean clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
+    public boolean twelveHour, clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
     public enum Card { GLASS, SOLID, MINIMAL }
     public enum Typeface { SEMIBOLD, ADWAITA, MONO, CONDENSED, SERIF, EXTRA_BOLD, SMOOTH, MINECRAFT }
     public enum Sky { VANILLA, AURORA, ECLIPSE, HALO, NEBULA, METEORS, MOONRISE, STARFIELD, TWIN_SUNS, POLAR }
@@ -158,7 +158,6 @@ public final class Settings {
         TARGET("Target", 0.65, 0.5, 160, 46),
         EFFECTS("Potion effects", 0.34, 0.73, 122, 45),
         HOTBAR("Hotbar", 0.5, 1, 184, 22),
-        STATUS("Survival bars", 0.5, 1, 184, 17),
         HELD_ITEM("Held item", 0.5, 1, 110, 10);
 
         final String label;
@@ -210,6 +209,19 @@ public final class Settings {
     public int rgb(Option option, int fallback) {
         Integer tint = tints.get(option);
         return (tint == null ? fallback : tint) & 0xffffff;
+    }
+
+    public int hudColor(Option option, int color) {
+        double opacity = hudOpacity * alpha(option);
+        return (int)Math.round((color >>> 24) * opacity) << 24 | (color & 0xffffff);
+    }
+
+    public int hudTint(Option option, int color) {
+        return hudColor(option, (color & 0xff000000) | rgb(option, color));
+    }
+
+    public boolean hudVisible(Option option) {
+        return enabled(option) && hudOpacity * alpha(option) > 0;
     }
 
     public int paint(Option option, int fallback) {
@@ -279,7 +291,7 @@ public final class Settings {
         int offset = switch (widget) {
             case INFO -> 18;
             case HOTBAR -> 0;
-            case STATUS -> -38;
+
             case HELD_ITEM -> -61;
             default -> 0;
         };
@@ -296,7 +308,7 @@ public final class Settings {
 
     public boolean enabled(Option option) {
         return options.getOrDefault(option, switch (option) {
-            case BLUR, STEADY, LOW_FIRE -> false;
+            case FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
             default -> true;
         });
     }
@@ -335,8 +347,11 @@ public final class Settings {
                 var root = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 for (String key : new String[] {"options", "anchors", "tints", "opacity"}) {
                     if (root.has(key) && root.get(key).isJsonObject())
-                        root.getAsJsonObject(key).remove("MEDIA");
+                        for (String old : new String[]{"MEDIA", "HEALTH", "STATUS"})
+                            root.getAsJsonObject(key).remove(old);
                 }
+                if (root.has("favorites") && root.get("favorites").isJsonArray())
+                    root.getAsJsonArray("favorites").asList().removeIf(v -> v.isJsonPrimitive() && v.getAsString().equals("HEALTH"));
                 Settings loaded = GSON.fromJson(root, Settings.class);
                 if (loaded != null) {
                     if (loaded.favorites == null) loaded.favorites = java.util.EnumSet.noneOf(Option.class);

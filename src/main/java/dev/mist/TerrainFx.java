@@ -147,7 +147,7 @@ final class TerrainFx {
         stack.popPose();
     }
 
-    private static void stroke(
+    static void stroke(
             VertexConsumer out, PoseStack.Pose pose, Vec3 a, Vec3 b, int color, float width) {
         WorldVisuals.line(out, pose, (float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y,
                 (float) b.z, color, width);

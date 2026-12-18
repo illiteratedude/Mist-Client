@@ -95,7 +95,7 @@ final class ModuleList {
             case FOG -> "Fog";
             case PROFILE -> "Player";
             case COORDS -> "Position";
-            case HEALTH -> "Vitals";
+            case FOOD_STATS -> "Food stats";
             case HOTBAR -> "Hotbar";
             case ITEM -> "Item name";
             case LOGO -> "Logo";

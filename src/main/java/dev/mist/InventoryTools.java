@@ -2,6 +2,9 @@ package dev.mist;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.*;
@@ -11,9 +14,25 @@ public final class InventoryTools {
     private final ArrayList<Slot> slots=new ArrayList<>();
     private boolean collect;
     private int index;
-    private static final Comparator<Slot> ORDER=Comparator
-            .comparing((Slot s)->!s.hasItem())
-            .thenComparing(s->s.getItem().getHoverName().getString(),String.CASE_INSENSITIVE_ORDER)
+    private boolean merging;
+
+    private static int category(Slot slot) {
+        ItemStack item=slot.getItem();
+        if(item.isEmpty()) return 8;
+        if(item.has(DataComponents.TOOL)) return 0;
+        if(item.has(DataComponents.WEAPON)||item.has(DataComponents.KINETIC_WEAPON)
+                ||item.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) return 1;
+        if(item.has(DataComponents.EQUIPPABLE)) return 2;
+        if(item.has(DataComponents.FOOD)) return 3;
+        if(item.has(DataComponents.POTION_CONTENTS)) return 4;
+        if(item.has(DataComponents.CONTAINER)) return 5;
+        if(item.getItem() instanceof BlockItem) return 6;
+        return 7;
+    }
+
+    private static final Comparator<Slot> ORDER=Comparator.comparingInt(InventoryTools::category)
+            .thenComparingInt(s->BuiltInRegistries.ITEM.getId(s.getItem().getItem()))
+            .thenComparingInt(s->s.getItem().getDamageValue())
             .thenComparingInt(s->-s.getItem().getCount());
 
     public boolean busy() { return index<slots.size(); }
@@ -45,7 +64,7 @@ public final class InventoryTools {
         if (busy()) { stop(); return true; }
         if (!menu.getCarried().isEmpty()) return true;
         stop();
-        collect=take;
+        collect=take; merging=!take;
         for(var slot:menu.slots) {
             boolean own=slot.container==player.getInventory();
             int id=slot.getContainerSlot();
@@ -69,6 +88,23 @@ public final class InventoryTools {
                 click.run(dest,ContainerInput.QUICK_MOVE);
                 return;
             }
+            if(merging) {
+                if(dest.hasItem() && dest.getItem().getCount()<dest.getMaxStackSize(dest.getItem())) {
+                    for(int j=slots.size()-1;j>=index;j--) {
+                        Slot from=slots.get(j);
+                        if(from.hasItem() && from.mayPickup(player)
+                                && ItemStack.isSameItemSameComponents(dest.getItem(),from.getItem())) {
+                            int before=dest.getItem().getCount();
+                            move(menu,click,from,dest);
+                            if(dest.getItem().getCount()>before) index--;
+                            if(index==slots.size()) {index=0;merging=false;}
+                            return;
+                        }
+                    }
+                }
+                if(index==slots.size()) {index=0;merging=false;}
+                continue;
+            }
             Slot source=dest;
             for(int j=index;j<slots.size();j++) {
                 Slot other=slots.get(j);
@@ -76,10 +112,14 @@ public final class InventoryTools {
             }
             if (source==dest || !source.hasItem() || !source.mayPickup(player) || !dest.mayPickup(player)
                     || !dest.mayPlace(source.getItem()) || dest.hasItem() && !source.mayPlace(dest.getItem())) continue;
-            click.run(source,ContainerInput.PICKUP);
-            if (!menu.getCarried().isEmpty()) click.run(dest,ContainerInput.PICKUP);
-            if (!menu.getCarried().isEmpty()) click.run(source,ContainerInput.PICKUP);
+            move(menu,click,source,dest);
             return;
         }
+    }
+
+    private static void move(AbstractContainerMenu menu, Click click, Slot source, Slot dest) {
+        click.run(source,ContainerInput.PICKUP);
+        if (!menu.getCarried().isEmpty()) click.run(dest,ContainerInput.PICKUP);
+        if (!menu.getCarried().isEmpty()) click.run(source,ContainerInput.PICKUP);
     }
 }

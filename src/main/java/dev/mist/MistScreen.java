@@ -40,7 +40,7 @@ final class MistScreen extends GlassScreen {
     private static final Settings.Option[] COMBAT = {
             HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER};
     private static final Settings.Option[] MOTION = {HAND, SWAY, TRAIL, HAT, OUTLINE, AURA};
-    private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, HEALTH, EFFECTS, ITEM,
+    private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, FOOD_STATS, EFFECTS, ITEM,
             HOTBAR, LOGO, KEYS, CPS, ARMOR, NOW_PLAYING, XP, FURNACE};
 
     private String profileName = "", notice = "", deleting = "", overwrite = "";
@@ -495,6 +495,7 @@ final class MistScreen extends GlassScreen {
     }
 
     private void hud(Settings s) {
+        toggle("12-hour clock", () -> s.twelveHour, () -> s.twelveHour = !s.twelveHour);
         toggle("Layout grid", () -> s.grid, () -> s.grid = !s.grid);
         toggle("Armor durability", () -> s.armorWear, () -> s.armorWear = !s.armorWear);
         toggle("Clock seconds", () -> s.clockSeconds, () -> s.clockSeconds = !s.clockSeconds);
@@ -650,6 +651,7 @@ final class MistScreen extends GlassScreen {
         }
         if (option == JUMP || option == LAND)
             choice("Terrain pulse", () -> s.pulse, () -> s.pulse = MistKeys.cycle(s.pulse));
+        if (option == CLOCK) toggle("12-hour clock", () -> s.twelveHour, () -> s.twelveHour = !s.twelveHour);
         if (option == CLOCK)
             toggle("Clock seconds", () -> s.clockSeconds, () -> s.clockSeconds = !s.clockSeconds);
         if (option == ARMOR) toggle("Durability", () -> s.armorWear, () -> s.armorWear = !s.armorWear);
@@ -657,7 +659,7 @@ final class MistScreen extends GlassScreen {
             transport();
             music(s);
         }
-        if (option == XP) range("Animation time", .5, 3, () -> s.xpDuration, v -> s.xpDuration = v, " s");
+        if (option == XP) range("Orb trail time", .5, 3, () -> s.xpDuration, v -> s.xpDuration = v, " s");
         if (option == ATTACKER)
             range("Pulse duration", .3, 2, () -> s.attackDuration, v -> s.attackDuration = v, " s");
         if (option == FURNACE)
@@ -901,7 +903,7 @@ final class MistScreen extends GlassScreen {
                             case INFO -> PROFILE;
                             case COORDINATES -> COORDS;
                             case HELD_ITEM -> ITEM;
-                            case STATUS -> HEALTH;
+
                             case EFFECTS -> EFFECTS;
                             case HOTBAR -> HOTBAR;
                         };

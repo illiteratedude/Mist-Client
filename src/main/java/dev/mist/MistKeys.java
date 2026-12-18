@@ -122,7 +122,7 @@ final class MistKeys {
     }
 
     static String label(Enum<?> value) {
-        if (value == Settings.Swing.PITCH_360) return "360° Pitch";
+        if (value == Settings.Swing.PITCH_360) return "360° Horizontal";
         String lower = value.name().replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
         return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }

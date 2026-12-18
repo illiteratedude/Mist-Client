@@ -21,12 +21,12 @@ public final class MusicWidget {
             boolean enabled=NowPlaying.available(controls[i]);
             var icon=i==0?Ui.Glyph.PREV:i==2?Ui.Glyph.NEXT:track.playing()?Ui.Glyph.PAUSE:Ui.Glyph.PLAY;
             int size=i==1?12:10;
-            icon.draw(g,left+24-size/2,y+40-size/2,size,enabled?Ui.TEXT:0x88ffffff);
+            icon.draw(g,left+24-size/2,y+40-size/2,size,Mist.SETTINGS.hudColor(Settings.Option.NOW_PLAYING,enabled?Ui.TEXT:0x88ffffff));
         }
         if (track.progress()>=0) {
-            Ui.progress(g,x+6,y+28,b.w()-12,2,track.progress(),Mist.SETTINGS.paint(Settings.Option.NOW_PLAYING,Ui.TEXT));
+            Ui.progress(g,x+6,y+28,b.w()-12,2,track.progress(),Mist.SETTINGS.hudTint(Settings.Option.NOW_PLAYING,Ui.TEXT));
             if (NowPlaying.available(Seek))
-                Ui.Glyph.DOT.draw(g,x+4+(int)Math.round(track.progress()*(b.w()-12)),y+27,4,Ui.TEXT);
+                Ui.Glyph.DOT.draw(g,x+4+(int)Math.round(track.progress()*(b.w()-12)),y+27,4,Mist.SETTINGS.hudColor(Settings.Option.NOW_PLAYING,Ui.TEXT));
         }
     }
 
