@@ -24,6 +24,7 @@ public final class Mist implements ClientModInitializer {
         TerrainFx.reset();
         Rain.reset();
         MusicWidget.reset();
+        NowPlaying.stop();
     }
 
 
@@ -85,6 +86,7 @@ public final class Mist implements ClientModInitializer {
             }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            NowPlaying.stop();
             Playtime.close();
             Settings.save(SETTINGS);
         });

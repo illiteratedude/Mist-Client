@@ -46,6 +46,12 @@ final class NowPlaying {
         if (s==null || !available(control) || !busy.compareAndSet(false,true)) return;
         Thread.startVirtualThread(() -> {
             try {
+                if(WindowsMedia.WINDOWS) {
+                    var reply=WindowsMedia.call(control.name(),(long)(Math.clamp(fraction,0,1)*s.length));
+                    if (!reply.has("ok") || !reply.get("ok").getAsBoolean()) throw new IOException();
+                    status="";
+                    return;
+                }
                 String path="/org/mpris/MediaPlayer2", iface=PLAYER+"Player";
                 if (control==Control.Seek) {
                     long target=(long)(Math.clamp(fraction,0,1)*s.length);
@@ -69,8 +75,7 @@ final class NowPlaying {
 
     static void tick(Minecraft client) {
         if (client.player == null || (!Mist.SETTINGS.enabled(Settings.Option.NOW_PLAYING) && !(client.gui.screen() instanceof MistScreen menu && menu.musicVisible()))) {
-            session=null;
-            current = null;
+            stop();
             return;
         }
         long now = System.nanoTime();
@@ -80,11 +85,29 @@ final class NowPlaying {
         Thread.startVirtualThread(() -> {
             try { current = read(); if (current==null) session=null; }
             catch (Exception unavailable) { session=null; current = null; }
-            finally { running = false; }
+            finally { if(Mist.suspended) stop(); running = false; }
         });
     }
 
+    static void stop() {
+        WindowsMedia.stop();
+        session=null;
+        current=null;
+    }
+
+    static Track windowsTrack(JsonObject data) {
+        String title=text(data.get("title"));
+        if(title.isEmpty()) return null;
+        long length=data.get("length").getAsLong();
+        long position=data.get("position").getAsLong();
+        session=new Session("Windows","",length,position,can(data,"previous"),can(data,"next"),
+                can(data,"play"),can(data,"seek"));
+        double progress=length>0?Math.clamp((double)position/length,0,1):-1;
+        return new Track(title,text(data.get("artist")),can(data,"playing"),progress);
+    }
+
     private static Track read() throws IOException, InterruptedException {
+        if(WindowsMedia.WINDOWS) return windowsTrack(WindowsMedia.call("Read",0));
         var names = call("org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus","ListNames");
         Track paused = null;
         Session fallback=null;
