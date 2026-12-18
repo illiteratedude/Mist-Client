@@ -22,6 +22,7 @@ public final class Mist implements ClientModInitializer {
         Feedback.reset();
         Experience.reset();
         TerrainFx.reset();
+        Rain.reset();
         MusicWidget.reset();
     }
 
@@ -58,7 +59,10 @@ public final class Mist implements ClientModInitializer {
                     client.options.save();
                 }
             }
+            Playtime.tick(client);
+            CityWeather.tick(client.gui.screen() instanceof MistScreen);
             if (suspended) {
+                MistKeys.discardClicks();
                 if (menu.consumeClick()) {
                     suspended=false;
                     client.gui.setScreen(new MistScreen());
@@ -81,6 +85,7 @@ public final class Mist implements ClientModInitializer {
             }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            Playtime.close();
             Settings.save(SETTINGS);
         });
     }

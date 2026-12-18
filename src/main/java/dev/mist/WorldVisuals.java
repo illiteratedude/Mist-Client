@@ -50,6 +50,7 @@ public final class WorldVisuals {
             if (level != client.level) {
                 level = client.level;
                 TerrainFx.reset();
+                Rain.reset();
                 Experience.reset();
                 Feedback.reset();
                 IMPACTS.clear();
@@ -66,6 +67,7 @@ public final class WorldVisuals {
             ribbon=List.copyOf(RIBBON);
             TerrainFx.tick(client, time);
             Experience.tick(client,time);
+            Rain.tick(client,time);
             LaunchPreview.update(client);
             Ambience.tick(client);
             while (!IMPACTS.isEmpty() && time - IMPACTS.getFirst().time >= impactTicks()) { IMPACTS.removeFirst(); impactDirty=true; }
@@ -99,6 +101,7 @@ public final class WorldVisuals {
             Ambience.render(context);
             TerrainFx.render(context);
             Experience.render(context);
+            Rain.render(context);
             LaunchPreview.render(context);
             Feedback.render(context);
             Vec3 camera = cameraState.pos;

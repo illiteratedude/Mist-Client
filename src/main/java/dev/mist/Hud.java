@@ -122,6 +122,16 @@ final class Hud {
             var server = client.getCurrentServer();
             values.put(SERVER, server == null ? "Local world" : font.plainSubstrByWidth(server.ip, 105));
         }
+        if (enabled(PLAYTIME)) {
+            String text=Playtime.label();
+            int width=Ui.width(font,text)+14;
+            var widget=Settings.Widget.TIME;
+            var location=settings.anchor(widget,g.guiHeight(),16);
+            int left=location.left(g.guiWidth(),width), top=location.top(g.guiHeight(),16);
+            track(widget,left,top,width,16);
+            Ui.card(g,PLAYTIME,left,top,width,16);
+            Ui.text(g,font,text,left+7,top+4,settings.hudTint(PLAYTIME,Ui.TEXT));
+        }
         if (enabled(CLOCK)) {
             long second=System.currentTimeMillis()/1000;
             if (clockSecond!=second || showSeconds!=settings.clockSeconds || twelveHour!=settings.twelveHour) {

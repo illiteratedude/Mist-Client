@@ -55,6 +55,11 @@ final class MistKeys {
     static KeyMapping forFeature(Settings.Option option) { return FEATURES.get(option); }
     static KeyMapping forAction(Action action) { return ACTIONS.get(action); }
 
+    static void discardClicks() {
+        for (var key:FEATURES.values()) while(key.consumeClick()) {}
+        for (var key:ACTIONS.values()) while(key.consumeClick()) {}
+    }
+
     static void tick(Minecraft client) {
         if (client.gui.screen() != null || client.player == null) return;
         FEATURES.forEach((option, key) -> {

@@ -36,11 +36,11 @@ final class MistScreen extends GlassScreen {
     private static final String[] PRESETS = {"#B9BDC4", "#E5484D", "#F28C36", "#EDC040", "#39BF78", "#20ADC1",
             "#4A87F3", "#9E4DEB", "#E75598"};
 
-    private static final Settings.Option[] SKY = {SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES};
+    private static final Settings.Option[] SKY = {SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES, RAIN};
     private static final Settings.Option[] COMBAT = {
             HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER};
     private static final Settings.Option[] MOTION = {HAND, SWAY, BOB,TILT,FREECAM, TRAIL, HAT, OUTLINE, AURA};
-    private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, FOOD_STATS, EFFECTS, ITEM,
+    private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, PLAYTIME, FOOD_STATS, EFFECTS, ITEM,
             HOTBAR, LOGO, KEYS, CPS, ARMOR, NOW_PLAYING, XP, FURNACE};
 
     private String profileName = "", notice = "", deleting = "", overwrite = "";
@@ -439,6 +439,7 @@ final class MistScreen extends GlassScreen {
         });
         slider("UI sound volume", () -> s.sounds, v -> s.sounds = v);
         command("Preview interface sound", "Play", () -> UiAudio.open(minecraft.getSoundManager()));
+        features(WEATHER);
     }
 
     private void sky(Settings s) {
@@ -643,6 +644,10 @@ final class MistScreen extends GlassScreen {
             }
         }
         if (option == AMBIENT) ambience(s);
+        if (option==RAIN) {
+            slider("Rain density",()->s.rainDensity,v->s.rainDensity=v);
+            range("Puddle lifetime",20,600,()->s.puddleSeconds,v->s.puddleSeconds=v," s");
+        }
         if (option == HIT) {
             choice("Impact design", () -> s.hitStyle, () -> s.hitStyle = MistKeys.cycle(s.hitStyle));
             slider("Particle density", () -> s.intensity, v -> s.intensity = v);
@@ -679,6 +684,7 @@ final class MistScreen extends GlassScreen {
                 toggle("Shift drag", () -> s.shiftDrag, () -> s.shiftDrag = !s.shiftDrag);
                 toggle("Right drag", () -> s.rightDrag, () -> s.rightDrag = !s.rightDrag);
             }
+            case WEATHER -> { }
             case STEADY, INVENTORY_TOOLS -> {
             }
             case PHYSICS -> slider("Item tumble speed", () -> s.tumble, v -> s.tumble = v);
@@ -908,6 +914,7 @@ final class MistScreen extends GlassScreen {
                             case MUSIC -> NOW_PLAYING;
                             case TARGET -> TARGET;
                             case INFO -> PROFILE;
+                            case TIME -> PLAYTIME;
                             case COORDINATES -> COORDS;
                             case HELD_ITEM -> ITEM;
 
@@ -1118,6 +1125,9 @@ final class MistScreen extends GlassScreen {
             for (int j = 0; j <= i; j++)
                 g.fill(x + w - 16 + 3 * i, y + h - 10 - 3 * j, x + w - 14 + 3 * i, y + h - 8 - 3 * j,
                         Ui.MUTED);
+        if(s.enabled(WEATHER)) small(g,CityWeather.label(),96,height-20,width-198,Ui.TEXT);
+        if(detail==WEATHER) Ui.text(g,font,"IP lookup · ipwho.is + Open-Meteo",contentX,y+h-18,Ui.MUTED);
+        else
         if (detail == null && page == Page.Configs && query.isBlank())
             Ui.text(g, font, notice.isBlank() ? "config/mist/profiles" : notice, contentX, y + h - 18,
                     Ui.MUTED);

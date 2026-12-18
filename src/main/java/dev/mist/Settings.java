@@ -24,6 +24,9 @@ public final class Settings {
         TRAIL("Movement ribbon"),
         MOTES("Sky motes"),
         SKY_DESIGN("Custom sky"),
+        RAIN("Rain and puddles"),
+        PLAYTIME("Playtime"),
+        WEATHER("City weather (IP)"),
         HIT("Hit particles"),
         RING("Impact rings"),
         SLASH("Slash trails"),
@@ -90,6 +93,7 @@ public final class Settings {
     public double pulseRadius = 1.8, pulseDuration = .85, pulseWidth = .4;
     public double flightDuration = .55, flightWidth = .5, starCount = .62, skySpeed = .3;
     public double animation = .7, markerSize = .5, trailGap = .75;
+    public double rainDensity=.65,puddleSeconds=180;
     public double verticalBob=.45, strafeTilt=.5, flySpeed=6;
     public boolean twelveHour, clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
     public enum Card { GLASS, SOLID, MINIMAL }
@@ -154,6 +158,7 @@ public final class Settings {
 
     public enum Widget {
         MUSIC("Now playing", 1, .26, 158, 50),
+        TIME("Playtime",0,.14,156,16),
         KEYS("Keystrokes", 0, .40, 72, 60),
         CLICKS("CPS", 0, .58, 72, 16),
         ARMOR("Armor", 1, .77, 88, 31),
@@ -314,7 +319,7 @@ public final class Settings {
         if (Mist.suspended) return false;
         if (option==Option.FREECAM) return FreeCamera.active();
         return options.getOrDefault(option, switch (option) {
-            case BOB,TILT,FREECAM,FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
+            case WEATHER,RAIN,PLAYTIME,BOB,TILT,FREECAM,FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
             default -> true;
         });
     }
@@ -452,6 +457,8 @@ public final class Settings {
                     loaded.sounds = unit(loaded.sounds);
                     loaded.sway = unit(loaded.sway);
                     loaded.verticalBob=unit(loaded.verticalBob);
+                    loaded.rainDensity=unit(loaded.rainDensity);
+                    loaded.puddleSeconds=range(loaded.puddleSeconds,20,600,180);
                     loaded.strafeTilt=unit(loaded.strafeTilt);
                     loaded.flySpeed=range(loaded.flySpeed,1,16,6);
                     loaded.fog = unit(loaded.fog);
