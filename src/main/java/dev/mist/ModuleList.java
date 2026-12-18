@@ -128,7 +128,7 @@ final class ModuleList {
         return switch (option) {
             case SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES -> 1;
             case HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER -> 2;
-            case HAND, SWAY, TRAIL, HAT, OUTLINE, AURA -> 3;
+            case HAND, BOB,TILT,FREECAM, SWAY, TRAIL, HAT, OUTLINE, AURA -> 3;
             case PHYSICS, AMBIENT, MOUSE, INVENTORY_TOOLS, LOW_FIRE, ZOOM, STEADY, BLUR -> 4;
             case JUMP, LAND -> 5;
             case PROJECTILES, PREVIEW -> 6;

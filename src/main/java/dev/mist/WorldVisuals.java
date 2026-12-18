@@ -91,6 +91,7 @@ public final class WorldVisuals {
                 frame=new Frame(impactSnapshot,heldLight);
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            if(Mist.suspended) return;
             var cameraState = context.levelState().cameraRenderState;
             if (cameraState.entityRenderState.doesMobEffectBlockSky
                     || (cameraState.fogType != FogType.NONE && cameraState.fogType != FogType.ATMOSPHERIC)) return;

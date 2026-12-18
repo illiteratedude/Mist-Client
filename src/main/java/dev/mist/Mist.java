@@ -11,6 +11,20 @@ import org.lwjgl.sdl.SDLScancode;
 public final class Mist implements ClientModInitializer {
     public static volatile Settings SETTINGS = Settings.load();
     static KeyMapping menu;
+    public static boolean suspended;
+    public static float roll;
+
+    static void unload() {
+        FreeCamera.stop();
+        Settings.save(SETTINGS);
+        suspended=true;
+        roll=0;
+        Feedback.reset();
+        Experience.reset();
+        TerrainFx.reset();
+        MusicWidget.reset();
+    }
+
 
     public static boolean privateWorld() {
         var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
@@ -44,7 +58,21 @@ public final class Mist implements ClientModInitializer {
                     client.options.save();
                 }
             }
+            if (suspended) {
+                if (menu.consumeClick()) {
+                    suspended=false;
+                    client.gui.setScreen(new MistScreen());
+                }
+                return;
+            }
             MistKeys.tick(client);
+            FreeCamera.tick(client);
+            float target=0;
+            if(client.player!=null && client.gui.screen()==null && SETTINGS.enabled(Settings.Option.TILT)) {
+                var o=client.options;
+                target=(o.keyLeft.isDown()?1:0)-(o.keyRight.isDown()?1:0);
+            }
+            roll+=(target-roll)*.28f;
             NowPlaying.tick(client);
             while (menu.consumeClick()) {
                 if (client.gui.screen() == null) {

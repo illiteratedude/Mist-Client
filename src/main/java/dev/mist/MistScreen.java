@@ -39,7 +39,7 @@ final class MistScreen extends GlassScreen {
     private static final Settings.Option[] SKY = {SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES};
     private static final Settings.Option[] COMBAT = {
             HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER};
-    private static final Settings.Option[] MOTION = {HAND, SWAY, TRAIL, HAT, OUTLINE, AURA};
+    private static final Settings.Option[] MOTION = {HAND, SWAY, BOB,TILT,FREECAM, TRAIL, HAT, OUTLINE, AURA};
     private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, FOOD_STATS, EFFECTS, ITEM,
             HOTBAR, LOGO, KEYS, CPS, ARMOR, NOW_PLAYING, XP, FURNACE};
 
@@ -127,6 +127,10 @@ final class MistScreen extends GlassScreen {
                     new GlassButton(width - 76, height - 26, 70, 20, "Reset HUD", false, s::resetLayout));
             return;
         }
+        addRenderableWidget(new GlassButton(width-88,height-26,82,20,"Unload Mist",false,()->{
+            minecraft.gui.setScreen(null);
+            Mist.unload();
+        }));
         if (skin == null) skin = new CornerSkin(minecraft);
         contentX = x + Math.min(w - 229, Math.max(124, (int) (w * .48)));
         contentWidth = x + w - contentX - 12;
@@ -685,6 +689,9 @@ final class MistScreen extends GlassScreen {
             }
             case BLUR -> slider("Motion blur strength", () -> s.blurStrength, v -> s.blurStrength = v);
             case HAND -> swing(s);
+            case BOB -> slider("Bob strength",()->s.verticalBob,v->s.verticalBob=v);
+            case TILT -> slider("Tilt strength",()->s.strafeTilt,v->s.strafeTilt=v);
+            case FREECAM -> range("Camera speed",1,16,()->s.flySpeed,v->s.flySpeed=v," m/s");
             case SWAY -> slider("Sway strength", () -> s.sway, v -> s.sway = v);
             case GRADE -> slider("Saturation", () -> s.saturation, v -> s.saturation = v);
             case BLOOM -> slider("Bloom strength", () -> s.bloom, v -> s.bloom = v);
@@ -915,7 +922,7 @@ final class MistScreen extends GlassScreen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x(), my = event.y();
             if (my >= height - 26 && my < height - 6
-                    && ((mx >= 6 && mx < 84) || (layout && mx >= width - 76 && mx < width - 6)))
+                    && ((mx >= 6 && mx < 84) || (mx >= width - 88 && mx < width - 6)))
                 return super.mouseClicked(event, doubleClick);
             if (!layout && mx >= x && mx < x + w && my >= y && my < y + h) {
                 resizing = mx >= x + w - 20 && my >= y + h - 20;

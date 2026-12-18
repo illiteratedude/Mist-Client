@@ -30,12 +30,17 @@ abstract class CameraMixin {
 
     @org.spongepowered.asm.mixin.Unique
     private void mist$applySway(CameraRenderState camera, PoseStack poses) {
-        if (!Mist.SETTINGS.enabled(Settings.Option.SWAY) || !camera.isFirstPerson || camera.isPanoramicMode
+        if (dev.mist.FreeCamera.active() || !camera.isFirstPerson || camera.isPanoramicMode
                 || !camera.entityRenderState.isPlayer || camera.entityRenderState.isSleeping
                 || camera.entityRenderState.isDeadOrDying) return;
         float strength = (float) Mist.SETTINGS.sway;
         float phase = camera.entityRenderState.backwardsInterpolatedWalkDistance * (float) Math.PI;
         float movement = Math.min(camera.entityRenderState.bob, 0.62f);
+        if (Mist.SETTINGS.enabled(Settings.Option.BOB))
+            poses.translate(0,(float)(Math.sin(phase*2)*movement*Mist.SETTINGS.verticalBob*.35),0);
+        if (Mist.SETTINGS.enabled(Settings.Option.TILT))
+            poses.rotate(Axis.ZP.rotationDegrees((float)(Mist.roll*5*Mist.SETTINGS.strafeTilt)));
+        if (!Mist.SETTINGS.enabled(Settings.Option.SWAY)) return;
         poses.rotate(Axis.ZP.rotationDegrees(Mth.sin(phase) * movement * strength * 2.8f));
         poses.rotate(Axis.XP.rotationDegrees(Mth.cos(phase * 2) * movement * strength * 1.4f));
     }

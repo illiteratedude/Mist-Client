@@ -31,6 +31,9 @@ public final class Settings {
         MARKER("Hit marker"),
         HAND("First-person animations"),
         SWAY("Camera sway"),
+        BOB("Vertical bob"),
+        TILT("Strafe tilt"),
+        FREECAM("Freecam"),
         PROFILE("Player information"),
         COORDS("Coordinates"),
         FPS("FPS"),
@@ -87,6 +90,7 @@ public final class Settings {
     public double pulseRadius = 1.8, pulseDuration = .85, pulseWidth = .4;
     public double flightDuration = .55, flightWidth = .5, starCount = .62, skySpeed = .3;
     public double animation = .7, markerSize = .5, trailGap = .75;
+    public double verticalBob=.45, strafeTilt=.5, flySpeed=6;
     public boolean twelveHour, clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
     public enum Card { GLASS, SOLID, MINIMAL }
     public enum Typeface { SEMIBOLD, ADWAITA, MONO, CONDENSED, SERIF, EXTRA_BOLD, SMOOTH, MINECRAFT }
@@ -307,13 +311,18 @@ public final class Settings {
     void resetLayout() { anchors.clear(); }
 
     public boolean enabled(Option option) {
+        if (Mist.suspended) return false;
+        if (option==Option.FREECAM) return FreeCamera.active();
         return options.getOrDefault(option, switch (option) {
-            case FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
+            case BOB,TILT,FREECAM,FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
             default -> true;
         });
     }
 
-    public void toggle(Option option) { options.put(option, !enabled(option)); }
+    public void toggle(Option option) {
+        if(option==Option.FREECAM) FreeCamera.toggle();
+        else options.put(option,!enabled(option));
+    }
 
     int color(Palette channel, int fallback) {
         String custom = colors.get(channel);
@@ -442,6 +451,9 @@ public final class Settings {
                     loaded.bright = unit(loaded.bright);
                     loaded.sounds = unit(loaded.sounds);
                     loaded.sway = unit(loaded.sway);
+                    loaded.verticalBob=unit(loaded.verticalBob);
+                    loaded.strafeTilt=unit(loaded.strafeTilt);
+                    loaded.flySpeed=range(loaded.flySpeed,1,16,6);
                     loaded.fog = unit(loaded.fog);
                     loaded.bloom = unit(loaded.bloom);
                     loaded.saturation = unit(loaded.saturation);
