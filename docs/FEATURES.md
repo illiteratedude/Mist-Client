@@ -1,4 +1,4 @@
-# Mist 1.11 · Fabric 26.3
+# Mist 1.11.1 · Fabric 26.3
 
 Install a single Mist JAR in the instance's mods directory alongside Fabric API 0.166.2+26.3 or later for 26.3. Use Fabric Loader 0.20.1 or later and Java 25. No server mod is required.
 
@@ -7,6 +7,8 @@ Install a single Mist JAR in the instance's mods directory alongside Fabric API 
 ## Controls
 
 Press **Right Shift** in a world to open Mist. Change the key in Minecraft's controls. New installations start with all gameplay modules off. The polar title is part of the interface. Switch it off under Style to restore the panorama and vanilla branding.
+
+The menu remembers the selected tab. Style includes the full module list. World groups sky, terrain, weather and ambience. Combat includes weapon animations and projectiles. Player groups cosmetics, camera motion and inventory tools. HUD includes desktop music. Keys and Configs manage bindings and profiles.
 
 - Use global search, click switches to toggle features and right-click modules for their options and shortcuts. Star frequently used modules. Drag the header to move the window and the corner to resize it.
 - Edit HUD lets you move widgets. Right-click a widget to adjust its settings. Style includes accent presets, HEX input, fonts, shade, card appearance and interface sounds.
@@ -17,7 +19,7 @@ Press **Right Shift** in a world to open Mist. Change the key in Minecraft's con
 
 ## Survival and HUD
 
-The vanilla health, armor and hunger bars remain visible. Food stats adds saturation marks, held-food projections and nutrition tooltips. These use client-side food data, which can differ from server values. The implementation is built into Mist and requires no AppleSkin installation.
+The vanilla health, armor and hunger bars remain visible.
 
 Player information groups the name, face, FPS, server and clock. Select a 12-hour or 24-hour clock and optional seconds. At full transparency the entire card disappears. Item icons, character models and faces hide at the endpoint without intermediate opacity blending. Disable a replacement hotbar, effect list or item name to restore vanilla rendering.
 
@@ -27,10 +29,10 @@ Inventory tools consolidates matching stacks before sorting tools, weapons, equi
 
 ## World and camera
 
-- Rain adds local streaks, ripples and puddles on exposed solid ground in rainy areas. Puddles fade after the rain, with a default lifetime of three minutes and a range of 20 to 600 seconds. Disabling the effect or leaving the world clears them. No blocks change.
+- Rain and puddles replaces vanilla rain streaks with local streaks, ripples and puddles on exposed solid ground in rainy areas. Puddles fade after the rain, with a default lifetime of three minutes and a range of 20 to 600 seconds. Disabling the effect or leaving the world clears them. Snow, weather sounds and the world weather cycle remain unchanged.
 - XP trails follow moving nearby orbs and fade after pickup. There is no XP banner. Other effects include sky presets, ambient particles, fog, color grading, bloom, impact lighting, vignette, jump and landing pulses, item physics and projectile trails.
-- Combat options include hit particles, impact rings, slashes, critical effects, markers, sparks, shockwaves, hit counters, attacker pulses and finishing effects. Motion includes horizontal 360° swings, vertical bob, strafe tilt, sway, blur and hurt camera controls. Camera motion is implemented directly in Mist.
-- Personal cosmetics include a conical hat, player outline, aura and movement ribbon. Low fire, zoom and launch previews have separate switches.
+- Combat options include hit particles, impact rings, slashes, critical effects, markers, sparks, shockwaves, hit counters, attacker pulses and finishing effects. Enable First-person animations in Combat to choose Classic, 360° Horizontal, Backhand, Thrust or Cleave. Swing travel scales hand movement. The Player tab includes sway, blur and hurt camera controls.
+- Personal cosmetics include China Hat, player outline, aura and movement ribbon. Low fire, zoom and launch previews have separate switches.
 - **Freecam** works on foot in private singleplayer. Use movement keys, mouse look, jump, sneak and sprint. The camera stays within 48 blocks, with interaction disabled. Toggle again to return. Publishing to LAN, death or disconnect ends the camera. Zoom and launch previews also require private play.
 
 ## Optional services
