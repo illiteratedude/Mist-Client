@@ -366,7 +366,7 @@ public final class Settings {
                             root.getAsJsonObject(key).remove(old);
                 }
                 if (root.has("favorites") && root.get("favorites").isJsonArray())
-                    root.getAsJsonArray("favorites").asList().removeIf(v -> v.isJsonPrimitive() && v.getAsString().equals("HEALTH"));
+                    root.getAsJsonArray("favorites").asList().removeIf(v -> v.isJsonPrimitive() && java.util.Set.of("HEALTH", "STATUS", "MEDIA").contains(v.getAsString()));
                 Settings loaded = GSON.fromJson(root, Settings.class);
                 if (loaded != null) {
                     if (loaded.favorites == null) loaded.favorites = java.util.EnumSet.noneOf(Option.class);

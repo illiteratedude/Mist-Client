@@ -1,18 +1,18 @@
 package dev.mist;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import javax.imageio.ImageIO;
-import javax.imageio.stream.MemoryCacheImageInputStream;
-import java.io.ByteArrayInputStream;
 
 public final class PolarTitle {
     private static final Identifier VIDEO = Mist.id("polar");
@@ -59,7 +59,8 @@ public final class PolarTitle {
 
     private void decode() {
         try {
-            if (frames.isEmpty()) readFrames();
+            if (frames.isEmpty())
+                readFrames();
             var frame = frames.get(index);
             var input = new ByteArrayInputStream(frame.array(), frame.arrayOffset(), frame.remaining());
             try (var cache = new MemoryCacheImageInputStream(input)) {
@@ -67,17 +68,19 @@ public final class PolarTitle {
                 try {
                     decoder.setInput(cache, true, true);
                     var image = decoder.read(0);
-                    if (image.getWidth()!=WIDTH || image.getHeight()!=HEIGHT
-                            || image.getType()!=java.awt.image.BufferedImage.TYPE_3BYTE_BGR)
+                    if (image.getWidth() != WIDTH || image.getHeight() != HEIGHT
+                        || image.getType() != java.awt.image.BufferedImage.TYPE_3BYTE_BGR)
                         throw new IOException("Unexpected polar frame format");
-                    var bgr = ((java.awt.image.DataBufferByte)image.getRaster().getDataBuffer()).getData();
-                    for (int i=0,j=0; j<pixels.length; i+=3,j+=4) {
-                        pixels[j]=bgr[i+2];
-                        pixels[j+1]=bgr[i+1];
-                        pixels[j+2]=bgr[i];
-                        pixels[j+3]=-1;
+                    var bgr = ((java.awt.image.DataBufferByte) image.getRaster().getDataBuffer()).getData();
+                    for (int i = 0, j = 0; j < pixels.length; i += 3, j += 4) {
+                        pixels[j] = bgr[i + 2];
+                        pixels[j + 1] = bgr[i + 1];
+                        pixels[j + 2] = bgr[i];
+                        pixels[j + 3] = -1;
                     }
-                } finally { decoder.dispose(); }
+                } finally {
+                    decoder.dispose();
+                }
             }
             index = (index + 1) % frames.size();
         } catch (IOException e) {

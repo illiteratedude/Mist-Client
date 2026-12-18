@@ -47,8 +47,9 @@ public final class WorldVisuals {
             if (renderer instanceof AvatarRenderer<?> avatar) register.register(new AvatarEffects(avatar));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (level != client.level) {
-                level = client.level;
+            var activeLevel = Mist.suspended ? null : client.level;
+            if (level != activeLevel) {
+                level = activeLevel;
                 TerrainFx.reset();
                 Rain.reset();
                 Experience.reset();
@@ -175,6 +176,7 @@ public final class WorldVisuals {
     }
 
     public static void focus(LivingEntity victim) {
+        if (Mist.suspended) return;
         Minecraft client = Minecraft.getInstance();
         if (level == null || level != client.level || client.player == null || victim == client.player
                 || victim.isInvisible() || victim.isSpectator() || !client.player.hasLineOfSight(victim)
