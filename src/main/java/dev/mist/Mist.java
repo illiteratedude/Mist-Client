@@ -12,13 +12,11 @@ public final class Mist implements ClientModInitializer {
     public static volatile Settings SETTINGS = Settings.load();
     static KeyMapping menu;
     public static boolean suspended;
-    public static float roll;
 
     static void unload() {
         FreeCamera.stop();
         Settings.save(SETTINGS);
         suspended=true;
-        roll=0;
         Feedback.reset();
         Experience.reset();
         TerrainFx.reset();
@@ -49,7 +47,6 @@ public final class Mist implements ClientModInitializer {
                 new KeyMapping("key.mist.settings", SDLScancode.SDL_SCANCODE_RSHIFT, category));
         MistKeys.install();
         Hud.install();
-        FoodStats.install();
         WorldVisuals.install();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!SETTINGS.migratedMenuKey) {
@@ -73,12 +70,6 @@ public final class Mist implements ClientModInitializer {
             }
             MistKeys.tick(client);
             FreeCamera.tick(client);
-            float target=0;
-            if(client.player!=null && client.gui.screen()==null && SETTINGS.enabled(Settings.Option.TILT)) {
-                var o=client.options;
-                target=(o.keyLeft.isDown()?1:0)-(o.keyRight.isDown()?1:0);
-            }
-            roll+=(target-roll)*.28f;
             NowPlaying.tick(client);
             while (menu.consumeClick()) {
                 if (client.gui.screen() == null) {

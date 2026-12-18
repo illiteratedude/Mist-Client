@@ -102,7 +102,6 @@ final class Hud {
                 break;
             }
         }
-        if (enabled(FOOD_STATS)) FoodStats.draw(g,client);
         if (enabled(COORDS)) {
             var pos = client.player.blockPosition();
             String coords = "X " + pos.getX() + "   Y " + pos.getY() + "   Z " + pos.getZ();

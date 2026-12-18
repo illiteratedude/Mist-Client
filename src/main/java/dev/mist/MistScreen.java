@@ -19,35 +19,26 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 
 final class MistScreen extends GlassScreen {
-    private enum Page {
-        Appearance,
-        Sky,
-        Combat,
-        Motion,
-        Comfort,
-        Terrain,
-        Projectiles,
-        HUD,
-        Hotkeys,
-        Music,
-        Configs
+    enum Page {
+        Style(0), World(1), Combat(2), Player(3), HUD(7), Keys(8), Configs(10);
+
+        final int icon;
+        Page(int icon) { this.icon = icon; }
+
+        static Page saved(String name) {
+            for (Page tab : values()) if (tab.name().equals(name)) return tab;
+            return Style;
+        }
     }
 
     private static final String[] PRESETS = {"#B9BDC4", "#E5484D", "#F28C36", "#EDC040", "#39BF78", "#20ADC1",
             "#4A87F3", "#9E4DEB", "#E75598"};
 
-    private static final Settings.Option[] SKY = {SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES, RAIN};
-    private static final Settings.Option[] COMBAT = {
-            HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER};
-    private static final Settings.Option[] MOTION = {HAND, SWAY, BOB,TILT,FREECAM, TRAIL, HAT, OUTLINE, AURA};
-    private static final Settings.Option[] HUD = {PROFILE, COORDS, FPS, SERVER, CLOCK, PLAYTIME, FOOD_STATS, EFFECTS, ITEM,
-            HOTBAR, LOGO, KEYS, CPS, ARMOR, NOW_PLAYING, XP, FURNACE};
-
     private String profileName = "", notice = "", deleting = "", overwrite = "";
     private List<String> profiles = List.of();
     private GlassButton previous, play, next;
     private Seek seek;
-    private Page page = Page.Appearance;
+    private Page page = Page.saved(Mist.SETTINGS.lastTab);
     private Settings.Option detail;
     private Settings.Widget grabbed;
     private boolean layout, moving, resizing;
@@ -61,7 +52,7 @@ final class MistScreen extends GlassScreen {
     private KeyMapping capture;
     private String query = "";
 
-    private double selection;
+    private double selection = page.ordinal();
     private long lastFrame;
     private final int[] tabStart = new int[Page.values().length], tabWidth = new int[Page.values().length];
     private CornerSkin skin;
@@ -83,6 +74,7 @@ final class MistScreen extends GlassScreen {
     @Override
     public void added() {
         if (parent == null) UiAudio.open(minecraft.getSoundManager());
+        if (page == Page.Configs && parent == null) refreshProfiles();
     }
 
     @Override
@@ -167,13 +159,12 @@ final class MistScreen extends GlassScreen {
             tabWidth[id] = Math.round(offset) - tabStart[id];
             addRenderableWidget(new GlassButton(
                     x + tabStart[id], y + 26, tabWidth[id], 17, TABS[id], tab == page, () -> open(tab))
-                            .navigation(id, icons, scale));
+                            .navigation(tab.icon, icons, scale));
         }
         rebuildRows();
     }
 
-    private static final String[] TABS = {"Style", "Sky", "Combat", "Motion", "Comfort", "Terrain", "Shots",
-            "HUD", "Keys", "Music", "Configs"};
+    private static final String[] TABS = java.util.Arrays.stream(Page.values()).map(Page::name).toArray(String[]::new);
     private static final Settings.Widget[] WIDGETS = Settings.Widget.values();
     private final ModuleList modules = new ModuleList();
     private final float[] switches = new float[ModuleList.ALL.length];
@@ -274,6 +265,7 @@ final class MistScreen extends GlassScreen {
     private void open(Page tab) {
         detail = null;
         page = tab;
+        Mist.SETTINGS.lastTab = tab.name();
         deleting = "";
         if (tab == Page.Configs) refreshProfiles();
         query = "";
@@ -287,7 +279,7 @@ final class MistScreen extends GlassScreen {
         rows.clear();
         Settings s = Mist.SETTINGS;
         actions.clear();
-        if (parent == null) modules.update(query, contentX - x, h);
+        if (parent == null) modules.update(page, query, contentX - x, h);
         if (parent != null) {
             bindButtonRow("Shortcut", shortcut);
             if (detail != null) details(s, detail);
@@ -340,35 +332,29 @@ final class MistScreen extends GlassScreen {
     private void populate(Page tab, Settings s) {
         switch (tab) {
             case Configs -> configs();
-            case Music -> {
-                transport();
-                features(NOW_PLAYING);
-                music(s);
-            }
-            case Appearance -> appearance(s);
-            case Sky -> sky(s);
-            case Combat -> combat(s);
-            case Motion -> motion(s);
-            case Comfort -> {
-                features(PHYSICS, AMBIENT, MOUSE, INVENTORY_TOOLS);
-                ambience(s);
-                features(BLUR);
+            case Style -> appearance(s);
+            case Player -> {
+                motion(s);
                 slider("Motion blur strength", () -> s.blurStrength, v -> s.blurStrength = v);
                 slider("Item tumble speed", () -> s.tumble, v -> s.tumble = v);
                 bind("Private world zoom key", MistKeys.zoom);
-                features(LOW_FIRE, STEADY, ZOOM);
+                features(Page.Player);
                 slider("Fire reduction", () -> s.fireDrop, v -> s.fireDrop = v);
                 range("Zoom factor", 1.25, 4, () -> s.zoomPower, v -> s.zoomPower = v, "x");
             }
-            case Terrain -> {
+            case World -> {
+                sky(s);
+                ambience(s);
                 choice("Terrain pulse", () -> s.pulse, () -> s.pulse = MistKeys.cycle(s.pulse));
-                features(JUMP, LAND);
+                features(Page.World);
                 range("Pulse radius", .4, 4, () -> s.pulseRadius, v -> s.pulseRadius = v, " blocks");
                 range("Pulse duration", .25, 2, () -> s.pulseDuration, v -> s.pulseDuration = v, " s");
                 slider("Pulse width", () -> s.pulseWidth, v -> s.pulseWidth = v);
             }
-            case Projectiles -> {
-                features(PROJECTILES, PREVIEW);
+            case Combat -> {
+                swing(s);
+                combat(s);
+                features(Page.Combat);
                 range("Preview length", 4, 32, () -> s.previewLength, v -> s.previewLength = v, " blocks");
                 choice("Projectile style", () -> s.flight, () -> s.flight = MistKeys.cycle(s.flight));
                 toggle("Arrows and tridents", () -> s.arrows, () -> s.arrows = !s.arrows);
@@ -377,7 +363,7 @@ final class MistScreen extends GlassScreen {
                 slider("Projectile width", () -> s.flightWidth, v -> s.flightWidth = v);
             }
             case HUD -> hud(s);
-            case Hotkeys -> {
+            case Keys -> {
                 bind("Open Mist settings", Mist.menu);
                 bind("Hold to zoom", MistKeys.zoom);
                 for (var action : MistKeys.Action.values()) bind(action.label, MistKeys.forAction(action));
@@ -456,7 +442,6 @@ final class MistScreen extends GlassScreen {
         slider("Saturation", () -> s.saturation, v -> s.saturation = v);
         slider("Bloom strength", () -> s.bloom, v -> s.bloom = v);
         slider("Vignette strength", () -> s.vignette, v -> s.vignette = v);
-        features(SKY);
     }
 
     private void combat(Settings s) {
@@ -474,7 +459,6 @@ final class MistScreen extends GlassScreen {
         range("Impact lifetime", 0.25, 2.5, () -> s.impactLifetime, v -> s.impactLifetime = v, " s");
         range("Recent-target display", 0.5, 8, () -> s.targetSeconds, v -> s.targetSeconds = v, " s");
         toggle("Reduced flashes", () -> s.reducedFlash, () -> s.reducedFlash = !s.reducedFlash);
-        features(COMBAT);
     }
 
     private void burst(Settings s) {
@@ -484,7 +468,6 @@ final class MistScreen extends GlassScreen {
     }
 
     private void motion(Settings s) {
-        swing(s);
         choice("Trail form", () -> s.trailShape, () -> s.trailShape = MistKeys.cycle(s.trailShape));
         range("Trail length", 2, 72, () -> s.trailLength, v -> s.trailLength = v, " blocks");
         range("Trail fade time", 0.2, 12, () -> s.trailFade, v -> s.trailFade = v, " s");
@@ -497,7 +480,6 @@ final class MistScreen extends GlassScreen {
         slider("Aura width", () -> s.auraWidth, v -> s.auraWidth = v);
         slider("Outline transparency", () -> 1 - s.outlineOpacity, v -> s.outlineOpacity = 1 - v);
         slider("Hat transparency", () -> 1 - s.hatOpacity, v -> s.hatOpacity = 1 - v);
-        features(MOTION);
     }
 
     private void hud(Settings s) {
@@ -508,7 +490,8 @@ final class MistScreen extends GlassScreen {
         command("HUD positions", "Reset layout", s::resetLayout);
         choice("Card material", () -> s.card, () -> s.card = MistKeys.cycle(s.card));
         slider("HUD transparency", () -> 1 - s.hudOpacity, v -> s.hudOpacity = 1 - v);
-        features(HUD);
+        features(Page.HUD);
+        transport();
         music(s);
     }
 
@@ -696,8 +679,6 @@ final class MistScreen extends GlassScreen {
             }
             case BLUR -> slider("Motion blur strength", () -> s.blurStrength, v -> s.blurStrength = v);
             case HAND -> swing(s);
-            case BOB -> slider("Bob strength",()->s.verticalBob,v->s.verticalBob=v);
-            case TILT -> slider("Tilt strength",()->s.strafeTilt,v->s.strafeTilt=v);
             case FREECAM -> range("Camera speed",1,16,()->s.flySpeed,v->s.flySpeed=v," m/s");
             case SWAY -> slider("Sway strength", () -> s.sway, v -> s.sway = v);
             case GRADE -> slider("Saturation", () -> s.saturation, v -> s.saturation = v);
@@ -727,6 +708,11 @@ final class MistScreen extends GlassScreen {
                 }
             }
         }
+    }
+
+    private void features(Page group) {
+        for (var option : ModuleList.ALL)
+            if (ModuleList.group(option) == group) features(option);
     }
 
     private void features(Settings.Option... options) {
@@ -1117,7 +1103,7 @@ final class MistScreen extends GlassScreen {
         drawModules(g, mx, my, ease);
         Ui.rounded(g, contentX - 3, y + 49, contentWidth + 6, h - 72, 0x82090b10);
         String title = detail != null ? detail.label : query.isBlank() ? page.name() : "Results";
-        GlassButton.icon(g, detail == null ? page.ordinal() : ModuleList.category(detail), contentX + 7,
+        GlassButton.icon(g, detail == null ? page.icon : ModuleList.category(detail), contentX + 7,
                 y + 55, s.accent());
         Ui.text(g, font, title, contentX + 22, y + 54, Ui.TEXT);
         g.fill(contentX + 6, y + 66, contentX + contentWidth - 6, y + 67, 0x18ffffff);
@@ -1134,8 +1120,8 @@ final class MistScreen extends GlassScreen {
                     Ui.MUTED);
         else if (capture == null)
             Ui.text(g, font,
-                    query.isBlank() ? (page == Page.Projectiles ? "Launch preview · private worlds"
-                                                      : page == Page.Comfort ? "Private world controls"
+                    query.isBlank() ? (page == Page.Combat ? "Launch preview · private worlds"
+                                                      : page == Page.Player ? "Private world controls"
                                                                              : "RMB · More settings")
                                     : rows.size() + " results across all tabs",
                     contentX, y + h - 18, Ui.MUTED);
@@ -1212,7 +1198,7 @@ final class MistScreen extends GlassScreen {
         if (settings.enabled(BURST))
             Feedback.shards(g, cx, cy, 14 + settings.burstSize * 17, 1 - Math.pow(1 - age, 3),
                     (float) ((1 - age) * (settings.reducedFlash ? .35 : .85)), style.ordinal());
-        if (!settings.enabled(HIT)) return;
+        if (!settings.enabled(HIT) && settings.enabled(BURST)) return;
         int count = 6 + (int) (Mist.SETTINGS.intensity * 34);
         int tint = Mist.SETTINGS.rgb(HIT, Mist.SETTINGS.color(Settings.Palette.IMPACT, 0xe7e9ed));
         double radius = 4 + Math.sqrt(age) * (22 + Mist.SETTINGS.impactSpread * 12);

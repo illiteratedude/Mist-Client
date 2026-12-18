@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 
 public final class Settings {
     public enum Option {
-        HAT("Straw hat"),
+        HAT("China Hat"),
         OUTLINE("Player outline"),
         AURA("Player aura"),
         FOG("Cinematic fog"),
@@ -34,8 +34,6 @@ public final class Settings {
         MARKER("Hit marker"),
         HAND("First-person animations"),
         SWAY("Camera sway"),
-        BOB("Vertical bob"),
-        TILT("Strafe tilt"),
         FREECAM("Freecam"),
         PROFILE("Player information"),
         COORDS("Coordinates"),
@@ -43,7 +41,6 @@ public final class Settings {
         SERVER("Server"),
         CLOCK("Clock"),
         TARGET("Target card"),
-        FOOD_STATS("Food stats"),
         EFFECTS("Potion timers"),
         ITEM("Held item name"),
         HOTBAR("Redesigned hotbar"),
@@ -94,7 +91,8 @@ public final class Settings {
     public double flightDuration = .55, flightWidth = .5, starCount = .62, skySpeed = .3;
     public double animation = .7, markerSize = .5, trailGap = .75;
     public double rainDensity=.65,puddleSeconds=180;
-    public double verticalBob=.45, strafeTilt=.5, flySpeed=6;
+    public double flySpeed=6;
+    String lastTab = "Style";
     public boolean polarTitle = true;
     public boolean twelveHour, clockSeconds, grid = true, arrows = true, thrown = true, twinkle = true;
     public enum Card { GLASS, SOLID, MINIMAL }
@@ -320,7 +318,7 @@ public final class Settings {
         if (Mist.suspended) return false;
         if (option==Option.FREECAM) return FreeCamera.active();
         return options.getOrDefault(option, switch (option) {
-            case WEATHER,RAIN,PLAYTIME,BOB,TILT,FREECAM,FOOD_STATS, BLUR, STEADY, LOW_FIRE -> false;
+            case WEATHER,RAIN,PLAYTIME,FREECAM, BLUR, STEADY, LOW_FIRE -> false;
             default -> true;
         });
     }
@@ -356,17 +354,21 @@ public final class Settings {
         return defaults;
     }
 
+    private static final java.util.Set<String> RETIRED =
+            java.util.Set.of("HEALTH", "STATUS", "MEDIA", "FOOD_STATS", "BOB", "TILT");
+
     static Settings read(Path file) {
         try {
             if (Files.isRegularFile(file)) {
                 var root = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 for (String key : new String[] {"options", "anchors", "tints", "opacity"}) {
                     if (root.has(key) && root.get(key).isJsonObject())
-                        for (String old : new String[]{"MEDIA", "HEALTH", "STATUS"})
+                        for (String old : RETIRED)
                             root.getAsJsonObject(key).remove(old);
                 }
                 if (root.has("favorites") && root.get("favorites").isJsonArray())
-                    root.getAsJsonArray("favorites").asList().removeIf(v -> v.isJsonPrimitive() && java.util.Set.of("HEALTH", "STATUS", "MEDIA").contains(v.getAsString()));
+                    root.getAsJsonArray("favorites").asList().removeIf(
+                            v -> v.isJsonPrimitive() && RETIRED.contains(v.getAsString()));
                 Settings loaded = GSON.fromJson(root, Settings.class);
                 if (loaded != null) {
                     if (loaded.favorites == null) loaded.favorites = java.util.EnumSet.noneOf(Option.class);
@@ -457,10 +459,8 @@ public final class Settings {
                     loaded.bright = unit(loaded.bright);
                     loaded.sounds = unit(loaded.sounds);
                     loaded.sway = unit(loaded.sway);
-                    loaded.verticalBob=unit(loaded.verticalBob);
                     loaded.rainDensity=unit(loaded.rainDensity);
                     loaded.puddleSeconds=range(loaded.puddleSeconds,20,600,180);
-                    loaded.strafeTilt=unit(loaded.strafeTilt);
                     loaded.flySpeed=range(loaded.flySpeed,1,16,6);
                     loaded.fog = unit(loaded.fog);
                     loaded.bloom = unit(loaded.bloom);

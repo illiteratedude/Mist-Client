@@ -1,5 +1,6 @@
 package dev.mist;
 
+import dev.mist.MistScreen.Page;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,11 +27,13 @@ final class ModuleList {
     private Filter filter = Filter.ALL;
     private String term = "";
     private String countLabel, pageLabel;
+    private Page tab;
     private int page, columns, cellWidth, capacity;
 
-    void update(String query, int width, int height) {
+    void update(Page selected, String query, int width, int height) {
         String next = query.strip().toLowerCase(Locale.ROOT);
-        if (!term.equals(next)) page = 0;
+        if (tab != selected || !term.equals(next)) page = 0;
+        tab = selected;
         term = next;
         columns = width >= 222 ? 2 : 1;
         cellWidth = (width - 21) / columns;
@@ -43,6 +46,8 @@ final class ModuleList {
         matches.clear();
         int enabled = 0;
         for (var option : ALL) {
+            if (term.isEmpty() && tab != Page.Style && tab != Page.Keys && tab != Page.Configs
+                    && group(option) != tab) continue;
             boolean on = settings.enabled(option);
             if (on) enabled++;
             if (filter == Filter.ENABLED && !on) continue;
@@ -95,7 +100,6 @@ final class ModuleList {
             case FOG -> "Fog";
             case PROFILE -> "Player";
             case COORDS -> "Position";
-            case FOOD_STATS -> "Food stats";
             case HOTBAR -> "Hotbar";
             case ITEM -> "Item name";
             case LOGO -> "Logo";
@@ -124,16 +128,20 @@ final class ModuleList {
         };
     }
 
-    static int category(Settings.Option option) {
+    static Page group(Settings.Option option) {
         return switch (option) {
-            case RAIN, SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES -> 1;
-            case HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER -> 2;
-            case HAND, BOB,TILT,FREECAM, SWAY, TRAIL, HAT, OUTLINE, AURA -> 3;
-            case PHYSICS, AMBIENT, MOUSE, INVENTORY_TOOLS, LOW_FIRE, ZOOM, STEADY, BLUR -> 4;
-            case JUMP, LAND -> 5;
-            case PROJECTILES, PREVIEW -> 6;
-            case NOW_PLAYING -> 9;
-            default -> 7;
+            case WEATHER -> Page.Style;
+            case RAIN, SKY_DESIGN, FOG, GRADE, BLOOM, LIGHT, VIGNETTE, MOTES, AMBIENT, JUMP, LAND, XP -> Page.World;
+            case HIT, RING, SLASH, CRITICAL, MARKER, TARGET, BURST, HALO, STREAK, FINISH, ATTACKER,
+                    HAND, PROJECTILES, PREVIEW -> Page.Combat;
+            case FREECAM, SWAY, TRAIL, HAT, OUTLINE, AURA, PHYSICS, MOUSE, INVENTORY_TOOLS, LOW_FIRE,
+                    ZOOM, STEADY, BLUR -> Page.Player;
+            case PROFILE, COORDS, FPS, SERVER, CLOCK, PLAYTIME, EFFECTS, ITEM, HOTBAR, LOGO, KEYS,
+                    CPS, ARMOR, NOW_PLAYING, FURNACE -> Page.HUD;
         };
+    }
+
+    static int category(Settings.Option option) {
+        return group(option).icon;
     }
 }
