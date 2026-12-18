@@ -5,8 +5,6 @@
   "client": [
     "PanoramaMixin", "TitleMixin",
     "InventoryMixin",
-    "RainMixin",
-    "RainSplashMixin",
     "FogMixin",
     "HandMixin",
     "CameraMixin",
