@@ -1,0 +1,48 @@
+# Mist 1.11 · Fabric 26.3
+
+Install a single Mist JAR in the instance's mods directory alongside Fabric API 0.166.2+26.3 or later for 26.3. Use Fabric Loader 0.20.1 or later and Java 25. No server mod is required.
+
+![Polar title screen](images/polar.png)
+
+## Controls
+
+Press **Right Shift** in a world to open Mist. Change the key in Minecraft's controls. New installations start with all gameplay modules off. The polar title is part of the interface. Switch it off under Style to restore the panorama and vanilla branding.
+
+- Use global search, click switches to toggle features and right-click modules for their options and shortcuts. Star frequently used modules. Drag the header to move the window and the corner to resize it.
+- Edit HUD lets you move widgets. Right-click a widget to adjust its settings. Style includes accent presets, HEX input, fonts, shade, card appearance and interface sounds.
+- Save, switch and delete local profiles under Configs. Back up the instance's config directory before migrating a profile.
+- **Unload Mist** saves settings, clears effects and suspends the client until the menu key is pressed again. Fabric keeps the code loaded. To remove it completely, close Minecraft and remove the JAR.
+
+![Mist controls in the test world](images/menu.png)
+
+## Survival and HUD
+
+The vanilla health, armor and hunger bars remain visible. Food stats adds saturation marks, held-food projections and nutrition tooltips. These use client-side food data, which can differ from server values. The implementation is built into Mist and requires no AppleSkin installation.
+
+Player information groups the name, face, FPS, server and clock. Select a 12-hour or 24-hour clock and optional seconds. At full transparency the entire card disappears. Item icons, character models and faces hide at the endpoint without intermediate opacity blending. Disable a replacement hotbar, effect list or item name to restore vanilla rendering.
+
+Other widgets include coordinates, keystrokes, CPS, equipped armor, potion timers and a target model with health for visible mobs. Player health requires a server-provided health score. Playtime shows the active session and the accumulated time recorded while enabled. Pausing a local world stops counting. Totals are stored in config/mist/playtime.json under hashes of world folder names or server addresses. Renaming a world folder changes its identifier.
+
+Inventory tools consolidates matching stacks before sorting tools, weapons, equipment, food, potions, containers, blocks and miscellaneous items. It preserves the hotbar and uses item type, damage and stack size to order similar items. Start with an empty cursor. Stop interrupts the operation. Chest collection, wheel transfer, drag shortcuts and furnace estimates are optional.
+
+## World and camera
+
+- Rain adds local streaks, ripples and puddles on exposed solid ground in rainy areas. Puddles fade after the rain, with a default lifetime of three minutes and a range of 20 to 600 seconds. Disabling the effect or leaving the world clears them. No blocks change.
+- XP trails follow moving nearby orbs and fade after pickup. There is no XP banner. Other effects include sky presets, ambient particles, fog, color grading, bloom, impact lighting, vignette, jump and landing pulses, item physics and projectile trails.
+- Combat options include hit particles, impact rings, slashes, critical effects, markers, sparks, shockwaves, hit counters, attacker pulses and finishing effects. Motion includes horizontal 360° swings, vertical bob, strafe tilt, sway, blur and hurt camera controls. Camera motion is implemented directly in Mist.
+- Personal cosmetics include a conical hat, player outline, aura and movement ribbon. Low fire, zoom and launch previews have separate switches.
+- **Freecam** works on foot in private singleplayer. Use movement keys, mouse look, jump, sneak and sprint. The camera stays within 48 blocks, with interaction disabled. Toggle again to return. Publishing to LAN, death or disconnect ends the camera. Zoom and launch previews also require private play.
+
+## Optional services
+
+**City weather (IP)** starts disabled. Opening Mist with it enabled sends an HTTPS request to [ipwho.is](https://ipwhois.io/documentation) to estimate the city from the public IP. Mist sends approximate coordinates to [Open-Meteo](https://open-meteo.com/en/docs) for current conditions in Celsius. Both services see the connection IP. Mist keeps the result in memory for 20 minutes and stores no IP or coordinates on disk. A VPN may show a different city. Failure leaves an unavailable label and delays retries.
+
+**Now playing** reads the current desktop media session. Open chat to use the on-screen previous, play/pause, next and seek controls. Available controls depend on the player. Linux uses MPRIS through /usr/bin/busctl. Windows uses a bundled helper in Windows PowerShell to access [Windows media sessions](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssession?view=winrt-26100). Blocking PowerShell prevents this integration. The polar title plays locally from the JAR and needs no external video player.
+
+## Build and verification
+
+Run `./gradlew build` on Linux or `gradlew.bat build` on Windows. The Gradle build targets Fabric API 0.169.4+26.3. The included title loop can be regenerated from the project root using `java -Djava.awt.headless=true tools/Polar.java`.
+
+Keep Windows and Linux paths portable and isolate platform integrations. For each release test startup, profile migration, title playback, resizing, full transparency, inventory sorting, suspension and resumption, world changes and media control on both platforms.
+
+The 1.11 Linux smoke test used Java 25, Fabric API 0.166.2+26.3 and an isolated test world. It exercised first launch, settings migration, title playback, HUD visibility, sorting, camera movement, rain, playtime and suspension. Windows metadata parsing was tested with sample data. Native Windows playback, live city lookup and multiplayer behavior remain unverified.
